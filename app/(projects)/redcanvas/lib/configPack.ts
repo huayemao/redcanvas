@@ -30,7 +30,11 @@ export function getPageReferencedAssetUrls(pageData: Partial<StudioPageFields>):
   // 1. 遍历 floatingElements
   for (const el of pageData.floatingElements || []) {
     if (!el) continue;
-    if ((el.type === 'image' || el.type === 'asset') && typeof el.imageUrl === 'string' && el.imageUrl.trim()) {
+    if (
+      (el.type === 'image' || el.type === 'asset' || el.type === 'device') &&
+      typeof el.imageUrl === 'string' &&
+      el.imageUrl.trim()
+    ) {
       referenced.add(el.imageUrl.trim());
     }
     if (el.type === 'background') {

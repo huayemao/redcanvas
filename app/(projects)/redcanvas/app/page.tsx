@@ -46,6 +46,16 @@ const AppPage: React.FC = () => {
             const url = URL.createObjectURL(blob);
             const img = new Image();
             img.onload = () => {
+              const st = useStudioStore.getState();
+              const sel = st.floatingElements.find((e) => e.id === st.selectedElementId);
+              if (sel && sel.type === 'device') {
+                st.updateFloatingElement(sel.id, { imageUrl: url });
+                st.setImages([
+                  { id: `img-${Date.now()}`, url, title: '剪贴板粘贴截图' },
+                  ...st.images,
+                ]);
+                return;
+              }
               addImage({
                 id: `img-${Date.now()}`,
                 url,

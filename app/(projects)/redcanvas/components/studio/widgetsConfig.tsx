@@ -4,7 +4,7 @@ import React from 'react';
 import { PlogElement } from '../../types';
 import { StudioThemeColors } from '../../store/useStudioStore';
 
-export type WidgetCategory = 'all' | 'stack' | 'timestamp' | 'typography' | 'card';
+export type WidgetCategory = 'all' | 'device' | 'stack' | 'timestamp' | 'typography' | 'card';
 
 export interface WidgetContext {
   nextZ: number;
@@ -26,6 +26,7 @@ export interface StudioWidgetPreset {
 
 export const WIDGET_CATEGORIES: { id: WidgetCategory; label: string }[] = [
   { id: 'all', label: '全部' },
+  { id: 'device', label: '设备样机' },
   { id: 'stack', label: '层叠相卡' },
   { id: 'timestamp', label: '时间戳' },
   { id: 'typography', label: '主副标题' },
@@ -33,6 +34,274 @@ export const WIDGET_CATEGORIES: { id: WidgetCategory; label: string }[] = [
 ];
 
 export const STUDIO_WIDGETS: StudioWidgetPreset[] = [
+  // D1. iPhone 16 Pro 逼真样机
+  {
+    id: 'widget-device-iphone',
+    name: 'iPhone 16 Pro 样机',
+    category: 'device',
+    categoryLabel: '设备样机',
+    tag: 'App Promo 首选',
+    description: '钛金属高光倒角 · 实体按键 · 灵动岛与 iOS 状态栏 · 支持四款原厂配色与横竖屏',
+    renderPreview: () => (
+      <div className="flex items-center gap-3 select-none py-0.5">
+        {/* 微缩钛金属 iPhone 预览 */}
+        <div className="relative w-9 h-[62px] rounded-[9px] p-[2px] bg-gradient-to-br from-zinc-500 via-zinc-800 to-zinc-950 shadow-lg ring-1 ring-white/15 shrink-0">
+          <span className="absolute -left-[2px] top-3 w-[1.5px] h-2.5 bg-zinc-500 rounded-l" />
+          <span className="absolute -left-[2px] top-6 w-[1.5px] h-3.5 bg-zinc-500 rounded-l" />
+          <span className="absolute -right-[2px] top-4 w-[1.5px] h-4 bg-zinc-500 rounded-r" />
+          <div className="w-full h-full rounded-[7px] bg-black p-[1.5px] flex flex-col">
+            <div className="w-full h-full rounded-[5.5px] bg-gradient-to-b from-zinc-100 to-zinc-200 relative overflow-hidden flex flex-col items-center pt-1 px-1">
+              <div className="w-3.5 h-1 rounded-full bg-black mb-1" />
+              <div className="grid grid-cols-3 gap-0.5 w-full mt-0.5">
+                <div className="h-3 rounded-[1px] bg-amber-400" />
+                <div className="h-3 rounded-[1px] bg-rose-500" />
+                <div className="h-3 rounded-[1px] bg-blue-500" />
+              </div>
+              <div className="w-full h-1.5 rounded-[1px] bg-sky-500/30 mt-1" />
+              <div className="mt-auto mb-0.5 w-3.5 h-[1.5px] rounded-full bg-black/60" />
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1 text-left">
+          <span className="text-[10px] font-black text-white/90 tracking-tight">Titanium Frame · 9:19.5</span>
+          <div className="flex items-center gap-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#2a2b30] ring-1 ring-white/30" title="深空黑钛" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#cbc7be] ring-1 ring-white/30" title="原色钛金属" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#eef1f5] ring-1 ring-white/30" title="月光白钛" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#d4bfa9] ring-1 ring-white/30" title="沙漠金钛" />
+            <span className="text-[9px] text-white/45 font-mono ml-1">灵动岛 + 状态栏</span>
+          </div>
+        </div>
+      </div>
+    ),
+    createElements: ({ nextZ, generateId }) => [
+      {
+        id: `widget-device-${generateId()}`,
+        type: 'device',
+        content: 'iPhone 16 Pro 样机',
+        deviceModel: 'iphone-pro',
+        deviceFinish: 'space-black',
+        deviceOrientation: 'portrait',
+        deviceShowNotch: true,
+        deviceStatusBarMode: 'overlay',
+        deviceStatusTheme: 'dark',
+        deviceShowHomeBar: true,
+        deviceShowGlare: false,
+        deviceTimeText: '9:41',
+        imageUrl: '',
+        objectFit: 'cover',
+        widthPct: 46,
+        x: 27,
+        y: 10,
+        zIndex: nextZ,
+        shadowLevel: 3,
+      },
+    ],
+  },
+
+  // D2. MacBook Pro 16" 逼真笔记本样机
+  {
+    id: 'widget-device-macbook',
+    name: 'MacBook Pro 样机',
+    category: 'device',
+    categoryLabel: '设备样机',
+    tag: 'Mac 旗舰本',
+    description: 'Liquid Retina XDR 刘海屏 · 一体成型铝合金凹槽底座 · 桌面接地投影',
+    renderPreview: () => (
+      <div className="flex items-center gap-3 select-none py-0.5">
+        <div className="flex flex-col items-center shrink-0">
+          <div className="w-20 h-[48px] rounded-t-[5px] p-[2px] bg-[#1a1b20] ring-1 ring-white/25 relative overflow-hidden">
+            <div className="w-full h-full rounded-t-[3px] bg-gradient-to-br from-slate-100 via-slate-200 to-indigo-100 relative flex flex-col items-center">
+              <div className="w-4 h-1 bg-black rounded-b-[2px]" />
+              <div className="grid grid-cols-3 gap-1 w-4/5 my-auto">
+                <div className="h-4 rounded-[2px] bg-white shadow-sm" />
+                <div className="h-4 rounded-[2px] bg-rose-500/80 shadow-sm" />
+                <div className="h-4 rounded-[2px] bg-white shadow-sm" />
+              </div>
+            </div>
+          </div>
+          <div className="w-24 h-[5px] rounded-b-[3px] bg-gradient-to-r from-zinc-400 via-zinc-100 to-zinc-400 flex justify-center">
+            <div className="w-4 h-[2px] bg-zinc-500 rounded-b" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-1 text-left">
+          <span className="text-[10px] font-black text-white/90 tracking-tight">MacBook Pro 16&quot;</span>
+          <span className="text-[9px] text-white/45">银色 / 深空黑 · 16:10 桌面展示</span>
+        </div>
+      </div>
+    ),
+    createElements: ({ nextZ, generateId }) => [
+      {
+        id: `widget-device-${generateId()}`,
+        type: 'device',
+        content: 'MacBook Pro 样机',
+        deviceModel: 'macbook-pro',
+        deviceFinish: 'natural-titanium',
+        deviceShowNotch: true,
+        deviceStatusBarMode: 'off',
+        deviceStatusTheme: 'dark',
+        deviceShowGlare: false,
+        deviceTimeText: '9:41',
+        imageUrl: '/screenshot.png',
+        objectFit: 'cover',
+        widthPct: 84,
+        x: 8,
+        y: 22,
+        zIndex: nextZ,
+        shadowLevel: 3,
+      },
+    ],
+  },
+
+  // D3. iPad Pro M4 全面屏样机
+  {
+    id: 'widget-device-ipad',
+    name: 'iPad Pro 全面屏样机',
+    category: 'device',
+    categoryLabel: '设备样机',
+    tag: '平板横竖屏',
+    description: 'M4 超薄等宽金属边框 · 支持竖屏阅读与横屏生产力一键切换',
+    renderPreview: () => (
+      <div className="flex items-center gap-3 select-none py-0.5">
+        <div className="w-12 h-[58px] rounded-[7px] p-[2.5px] bg-gradient-to-br from-zinc-500 via-zinc-800 to-black ring-1 ring-white/20 shadow-md shrink-0">
+          <div className="w-full h-full rounded-[4.5px] bg-gradient-to-br from-amber-50 to-rose-100 p-1 flex flex-col justify-between">
+            <div className="w-1/2 h-1 rounded-full bg-zinc-800/30" />
+            <div className="grid grid-cols-2 gap-0.5">
+              <div className="h-4 rounded-[2px] bg-white/90" />
+              <div className="h-4 rounded-[2px] bg-zinc-900/80" />
+            </div>
+            <div className="w-4 h-[1.5px] mx-auto rounded-full bg-black/50" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-1 text-left">
+          <span className="text-[10px] font-black text-white/90 tracking-tight">iPad Pro M4</span>
+          <span className="text-[9px] text-white/45">Tandem OLED · 竖屏 / 横屏切换</span>
+        </div>
+      </div>
+    ),
+    createElements: ({ nextZ, generateId }) => [
+      {
+        id: `widget-device-${generateId()}`,
+        type: 'device',
+        content: 'iPad Pro 样机',
+        deviceModel: 'ipad-pro',
+        deviceFinish: 'space-black',
+        deviceOrientation: 'portrait',
+        deviceShowNotch: true,
+        deviceStatusBarMode: 'overlay',
+        deviceStatusTheme: 'dark',
+        deviceShowHomeBar: true,
+        deviceShowGlare: false,
+        deviceTimeText: '9:41',
+        imageUrl: '',
+        objectFit: 'cover',
+        widthPct: 58,
+        x: 21,
+        y: 14,
+        zIndex: nextZ,
+        shadowLevel: 3,
+      },
+    ],
+  },
+
+  // D4. Apple Studio Display 5K 显示器样机
+  {
+    id: 'widget-device-display',
+    name: 'Studio Display 显示器',
+    category: 'device',
+    categoryLabel: '设备样机',
+    tag: '5K 桌面大屏',
+    description: '27 英寸窄黑边玻璃屏幕 + 精密阳极氧化铝 L 型支架，适合桌面软件海报',
+    renderPreview: () => (
+      <div className="flex items-center gap-3 select-none py-0.5">
+        <div className="flex flex-col items-center shrink-0">
+          <div className="w-20 h-[44px] rounded-[4px] p-[2.5px] bg-[#141519] ring-1 ring-white/25">
+            <div className="w-full h-full bg-gradient-to-tr from-sky-100 via-white to-rose-100 rounded-[1.5px] flex items-center justify-center">
+              <span className="text-[7px] font-black text-slate-800 tracking-wider">5K DISPLAY</span>
+            </div>
+          </div>
+          <div className="w-4 h-2.5 bg-gradient-to-r from-zinc-400 via-zinc-100 to-zinc-400" />
+          <div className="w-9 h-[2.5px] rounded-full bg-zinc-300" />
+        </div>
+        <div className="flex flex-col gap-1 text-left">
+          <span className="text-[10px] font-black text-white/90 tracking-tight">Studio Display</span>
+          <span className="text-[9px] text-white/45">铝合金支架 · 16:9 高清视窗</span>
+        </div>
+      </div>
+    ),
+    createElements: ({ nextZ, generateId }) => [
+      {
+        id: `widget-device-${generateId()}`,
+        type: 'device',
+        content: 'Studio Display 样机',
+        deviceModel: 'studio-display',
+        deviceFinish: 'natural-titanium',
+        deviceShowNotch: true,
+        deviceStatusBarMode: 'off',
+        deviceStatusTheme: 'dark',
+        deviceShowGlare: false,
+        deviceTimeText: '9:41',
+        imageUrl: '/screenshot.png',
+        objectFit: 'cover',
+        widthPct: 82,
+        x: 9,
+        y: 18,
+        zIndex: nextZ,
+        shadowLevel: 3,
+      },
+    ],
+  },
+
+  // D5. macOS 原生质感窗口 / 浏览器框
+  {
+    id: 'widget-device-window',
+    name: 'macOS 质感窗口',
+    category: 'device',
+    categoryLabel: '设备样机',
+    tag: 'Web / SaaS 截图',
+    description: '原生 macOS 红黄绿红绿灯顶栏 + 自定义域名地址栏 · 多比例自由切换',
+    renderPreview: () => (
+      <div className="flex items-center gap-3 select-none py-0.5">
+        <div className="w-20 h-[50px] rounded-lg overflow-hidden border border-white/20 bg-white shadow-md flex flex-col shrink-0">
+          <div className="h-3.5 bg-zinc-100 border-b border-zinc-200 px-1.5 flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF5F56]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FFBD2E]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#27C93F]" />
+            <span className="ml-1 flex-1 h-2 rounded bg-black/5" />
+          </div>
+          <div className="flex-1 bg-gradient-to-br from-slate-50 to-slate-200 flex items-center justify-center">
+            <span className="text-[7px] font-mono font-bold text-slate-500">redcanvas.app</span>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1 text-left">
+          <span className="text-[10px] font-black text-white/90 tracking-tight">macOS Window</span>
+          <span className="text-[9px] text-white/45">浅色 / 暗黑顶栏 · 独立域名胶囊</span>
+        </div>
+      </div>
+    ),
+    createElements: ({ nextZ, generateId }) => [
+      {
+        id: `widget-device-${generateId()}`,
+        type: 'device',
+        content: 'macOS 质感窗口',
+        deviceModel: 'mac-window',
+        deviceFinish: 'white-silver',
+        deviceShowNotch: true,
+        deviceWindowUrl: 'redcanvas.app',
+        deviceWindowAspect: '16:10',
+        deviceStatusBarMode: 'off',
+        deviceShowGlare: false,
+        imageUrl: '/screenshot.png',
+        objectFit: 'cover',
+        widthPct: 80,
+        x: 10,
+        y: 20,
+        zIndex: nextZ,
+        shadowLevel: 3,
+      },
+    ],
+  },
+
   // 0. 画报层叠相卡
   {
     id: 'widget-card-stack',

@@ -5,7 +5,13 @@ import {
   useStudioStore,
   resolveStudioThemeColors,
 } from '../../store/useStudioStore';
-import { ExportSize, PlogElement } from '../../types';
+import {
+  ExportSize,
+  PlogElement,
+  DeviceModel,
+  DeviceFinish,
+  DeviceStatusBarMode,
+} from '../../types';
 import { FONTS } from '../../constants';
 import {
   Ratio,
@@ -24,6 +30,12 @@ import {
   ChevronUp,
   ChevronDown,
   Layers,
+  Smartphone,
+  Laptop,
+  Tablet,
+  Monitor,
+  AppWindow,
+  Sparkles,
 } from 'lucide-react';
 import {
   STUDIO_WIDGETS,
@@ -54,6 +66,7 @@ export const TemplateGallery: React.FC = () => {
 
   const [selectedCategory, setSelectedCategory] = useState<WidgetCategory>('all');
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [deviceDragOver, setDeviceDragOver] = useState(false);
 
   // 检查当前是否有选中的复合控件
   const selectedElement = floatingElements.find((e) => e.id === selectedElementId) || null;
@@ -62,7 +75,8 @@ export const TemplateGallery: React.FC = () => {
     (selectedElement.type === 'timestamp' ||
       selectedElement.type === 'headline' ||
       selectedElement.type === 'memo' ||
-      selectedElement.type === 'stack');
+      selectedElement.type === 'stack' ||
+      selectedElement.type === 'device');
 
   const filteredWidgets =
     selectedCategory === 'all'
@@ -154,6 +168,8 @@ export const TemplateGallery: React.FC = () => {
                   ? '主副标题控件'
                   : selectedElement.type === 'stack'
                   ? '层叠相卡控件'
+                  : selectedElement.type === 'device'
+                  ? '设备样机控件'
                   : '便签卡片控件'}
               </span>
               <button
@@ -878,6 +894,596 @@ export const TemplateGallery: React.FC = () => {
               )}
             </div>
           )}
+
+          {/* ==================== 5. 逼真设备样机控件专属字段组 ==================== */}
+          {selectedElement.type === 'device' && (() => {
+            const curModel: DeviceModel = selectedElement.deviceModel || 'iphone-pro';
+            const curFinish: DeviceFinish = selectedElement.deviceFinish || 'space-black';
+            const curOrientation = selectedElement.deviceOrientation || 'portrait';
+            const curStatusMode: DeviceStatusBarMode =
+              selectedElement.deviceStatusBarMode ?? (curModel === 'iphone-pro' ? 'overlay' : 'off');
+            const curStatusTheme = selectedElement.deviceStatusTheme || 'dark';
+            const supportsOrientation = curModel === 'iphone-pro' || curModel === 'ipad-pro';
+            const supportsHomeBar = curModel === 'iphone-pro' || curModel === 'ipad-pro';
+            const supportsNotch =
+              curModel === 'iphone-pro' || curModel === 'macbook-pro' || curModel === 'mac-window';
+
+            const applyDeviceFile = (file: File) => {
+              if (!file.type.startsWith('image/')) return;
+              if (file.type === 'image/svg+xml') {
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const url = String(reader.result || '');
+                  updateSelected({ imageUrl: url });
+                  if (storeState.autoColorEnabled && url) {
+                    storeState.autoExtractColors(url);
+                  }
+                };
+                reader.readAsDataURL(file);
+                return;
+              }
+              const url = URL.createObjectURL(file);
+              updateSelected({ imageUrl: url });
+              if (storeState.autoColorEnabled) {
+                storeState.autoExtractColors(url);
+              }
+            };
+
+            const handleSwitchModel = (nextModel: DeviceModel) => {
+              const isNextDesktop =
+                nextModel === 'macbook-pro' ||
+                nextModel === 'studio-display' ||
+                nextModel === 'mac-window';
+              const targetW =
+                nextModel === 'iphone-pro'
+                  ? 46
+                  : nextModel === 'ipad-pro'
+                  ? 58
+                  : 82;
+              const nextName =
+                nextModel === 'iphone-pro'
+                  ? 'iPhone 16 Pro 样机'
+                  : nextModel === 'macbook-pro'
+                  ? 'MacBook Pro 样机'
+                  : nextModel === 'ipad-pro'
+                  ? 'iPad Pro 样机'
+                  : nextModel === 'studio-display'
+                  ? 'Studio Display 样机'
+                  : 'macOS 质感窗口';
+              updateSelected({
+                deviceModel: nextModel,
+                content: nextName,
+                deviceOrientation: 'portrait',
+                deviceStatusBarMode:
+                  nextModel === 'iphone-pro' || nextModel === 'ipad-pro'
+                    ? 'overlay'
+                    : 'off',
+                widthPct: targetW,
+                x: Math.round((100 - targetW) / 2),
+                y: isNextDesktop ? 20 : 12,
+              });
+            };
+
+            const handleSwitchOrientation = (nextOri: 'portrait' | 'landscape') => {
+              if (nextOri === curOrientation) return;
+              const targetW =
+                nextOri === 'landscape'
+                  ? 82
+                  : curModel === 'iphone-pro'
+                  ? 46
+                  : 58;
+              updateSelected({
+                deviceOrientation: nextOri,
+                widthPct: targetW,
+                x: Math.round((100 - targetW) / 2),
+              });
+            };
+
+            const notchLabel =
+              curModel === 'iphone-pro'
+                ? '灵动岛 Dynamic Island'
+                : curModel === 'macbook-pro'
+                ? '摄像头刘海 Notch'
+                : '居中域名地址栏';
+
+            return (
+              <div className="space-y-4">
+                {/* 1. 屏幕截图上传 & 智能提色 */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+                      屏幕画面 · Screen Content
+                    </label>
+                    {selectedElement.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => storeState.autoExtractColors(selectedElement.imageUrl!)}
+                        className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-red-500/20 text-red-300 hover:bg-red-500/30 border border-red-500/30 flex items-center gap-1 transition-colors"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>提取截图配色</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <label
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDeviceDragOver(true);
+                    }}
+                    onDragLeave={() => setDeviceDragOver(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDeviceDragOver(false);
+                      const file = e.dataTransfer.files?.[0];
+                      if (file) applyDeviceFile(file);
+                    }}
+                    className={`flex items-center gap-3 p-2.5 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${
+                      deviceDragOver
+                        ? 'border-red-400 bg-red-500/10'
+                        : 'border-white/[0.12] bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <div className="w-12 h-14 rounded-xl overflow-hidden bg-neutral-900 border border-white/10 shrink-0 flex items-center justify-center">
+                      {selectedElement.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={selectedElement.imageUrl}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Upload className="w-4 h-4 text-white/35" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-black text-white/85 flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                        <span className="truncate">
+                          {deviceDragOver ? '松开填入设备屏幕' : '上传或拖入 App / 网页截图'}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-white/40 mt-0.5 leading-snug">
+                        选中样机时按 <b className="text-white/70">Ctrl+V</b> 也可直接粘贴剪贴板截图
+                      </p>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) applyDeviceFile(file);
+                      }}
+                    />
+                  </label>
+
+                  {/* URL 输入与清空 */}
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={selectedElement.imageUrl || ''}
+                      placeholder="粘贴图片 URL（留空展示内置示例界面）"
+                      onChange={(e) => updateSelected({ imageUrl: e.target.value })}
+                      className="flex-1 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-[11px] focus:outline-none focus:border-red-500/50"
+                    />
+                    {selectedElement.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => updateSelected({ imageUrl: '' })}
+                        className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white border border-white/[0.08] text-[10px] font-bold shrink-0"
+                      >
+                        清空
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 画布已有图库一键填入 */}
+                  {storeState.images.length > 0 && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-1 no-scrollbar">
+                      <span className="text-[9px] font-bold text-white/30 shrink-0">图库快选:</span>
+                      {storeState.images.slice(0, 6).map((img) => {
+                        const isCur = selectedElement.imageUrl === img.url;
+                        return (
+                          <button
+                            key={img.id}
+                            type="button"
+                            onClick={() => updateSelected({ imageUrl: img.url })}
+                            className={`w-8 h-8 rounded-lg overflow-hidden border shrink-0 transition-all ${
+                              isCur
+                                ? 'border-red-500 ring-1 ring-red-500/40 scale-105'
+                                : 'border-white/10 opacity-65 hover:opacity-100'
+                            }`}
+                            title={img.title || '点击填入此图'}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={img.url} alt="" className="w-full h-full object-cover" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. 设备机型选择 */}
+                <div>
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5 block">
+                    硬件机型 · Device Model
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { id: 'iphone-pro', label: 'iPhone 16 Pro', Icon: Smartphone },
+                        { id: 'macbook-pro', label: 'MacBook Pro', Icon: Laptop },
+                        { id: 'ipad-pro', label: 'iPad Pro M4', Icon: Tablet },
+                        { id: 'studio-display', label: 'Studio Display', Icon: Monitor },
+                        { id: 'mac-window', label: 'macOS 窗口框', Icon: AppWindow },
+                      ] as const
+                    ).map(({ id, label, Icon }) => {
+                      const active = curModel === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => handleSwitchModel(id)}
+                          className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 border ${
+                            active
+                              ? 'bg-white text-black border-white shadow-md'
+                              : 'bg-white/[0.03] text-white/65 border-white/[0.06] hover:bg-white/[0.07] hover:text-white'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. 机身材质配色 */}
+                <div>
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5 block">
+                    机身金属配色 · Hardware Finish
+                  </label>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {(
+                      [
+                        { id: 'space-black', label: '深空黑', swatch: 'linear-gradient(135deg, #3a3c45, #141519)' },
+                        { id: 'natural-titanium', label: '原色钛/银', swatch: 'linear-gradient(135deg, #efede8, #9d9a91)' },
+                        { id: 'white-silver', label: '月光白', swatch: 'linear-gradient(135deg, #ffffff, #c2c8d1)' },
+                        { id: 'desert-gold', label: '沙漠金', swatch: 'linear-gradient(135deg, #f3e7db, #a58f7a)' },
+                      ] as const
+                    ).map((f) => {
+                      const active = curFinish === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => updateSelected({ deviceFinish: f.id })}
+                          className={`py-2 px-1.5 rounded-xl text-[10px] font-black transition-all flex flex-col items-center gap-1.5 border ${
+                            active
+                              ? 'border-red-500 bg-red-500/15 text-white shadow-sm'
+                              : 'border-white/[0.06] bg-white/[0.02] text-white/55 hover:text-white hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <span
+                            className="w-5 h-5 rounded-full border border-white/25 shadow-inner"
+                            style={{ background: f.swatch }}
+                          />
+                          <span>{f.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 4. 横竖屏切换（手机/平板） 或 窗口比例与域名（macOS 窗口） */}
+                {supportsOrientation && (
+                  <div>
+                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5 block">
+                      握持方向 · Orientation
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 'portrait', label: '竖屏 Portrait' },
+                          { id: 'landscape', label: '横屏 Landscape' },
+                        ] as const
+                      ).map((o) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          onClick={() => handleSwitchOrientation(o.id)}
+                          className={`py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                            curOrientation === o.id
+                              ? 'bg-white text-black border-white shadow'
+                              : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
+                          }`}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {curModel === 'mac-window' && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5 block">
+                        窗口宽高比 · Window Ratio
+                      </label>
+                      <div className="grid grid-cols-5 gap-1">
+                        {(['16:10', '16:9', '4:3', '3:4', '1:1'] as const).map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => updateSelected({ deviceWindowAspect: r })}
+                            className={`py-1.5 rounded-xl text-[11px] font-bold transition-all border ${
+                              (selectedElement.deviceWindowAspect || '16:10') === r
+                                ? 'bg-white text-black border-white shadow'
+                                : 'bg-white/[0.03] text-white/50 border-white/[0.06] hover:text-white'
+                            }`}
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5 block">
+                        地址栏域名 / 窗口标题
+                      </label>
+                      <input
+                        type="text"
+                        value={selectedElement.deviceWindowUrl ?? 'redcanvas.app'}
+                        placeholder="例：app.yourdomain.com"
+                        onChange={(e) => updateSelected({ deviceWindowUrl: e.target.value })}
+                        className="w-full px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/90 text-xs font-mono focus:outline-none focus:border-red-500/50"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* 5. 系统状态栏 / 顶栏模式（非 mac-window 时显示） */}
+                {curModel !== 'mac-window' && (
+                  <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
+                      系统状态栏 / 菜单栏 · Status Bar
+                    </label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'off', label: '关闭(原图自带)' },
+                          { id: 'overlay', label: '透明悬浮' },
+                          { id: 'solid', label: '顶部留白栏' },
+                        ] as const
+                      ).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => updateSelected({ deviceStatusBarMode: m.id })}
+                          className={`py-1.5 px-1.5 rounded-xl text-[10px] font-black transition-all border ${
+                            curStatusMode === m.id
+                              ? 'bg-white text-black border-white shadow'
+                              : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {curStatusMode !== 'off' && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="flex items-center gap-1 bg-white/[0.03] p-1 rounded-xl border border-white/[0.06]">
+                          {(
+                            [
+                              { id: 'dark', label: '深色字(浅底)' },
+                              { id: 'light', label: '浅色字(深底)' },
+                            ] as const
+                          ).map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => updateSelected({ deviceStatusTheme: t.id })}
+                              className={`flex-1 py-1 rounded-lg text-[10px] font-bold transition-all ${
+                                curStatusTheme === t.id
+                                  ? 'bg-white/20 text-white shadow-sm'
+                                  : 'text-white/45 hover:text-white'
+                              }`}
+                            >
+                              {t.label}
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          value={selectedElement.deviceTimeText ?? '9:41'}
+                          placeholder="时间 9:41"
+                          onChange={(e) => updateSelected({ deviceTimeText: e.target.value })}
+                          className="px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs font-mono text-center focus:outline-none"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 6. 硬件细节开关组：灵动岛/刘海、Home Bar、屏幕玻璃反光 */}
+                <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-white/[0.06]">
+                  {supportsNotch && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSelected({
+                          deviceShowNotch: selectedElement.deviceShowNotch === false ? true : false,
+                        })
+                      }
+                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${
+                        selectedElement.deviceShowNotch !== false
+                          ? 'border-white/30 bg-white/[0.08] text-white'
+                          : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                      }`}
+                    >
+                      <span className="truncate">{notchLabel}</span>
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ml-1 ${
+                          selectedElement.deviceShowNotch !== false ? 'bg-emerald-400' : 'bg-white/20'
+                        }`}
+                      />
+                    </button>
+                  )}
+
+                  {supportsHomeBar && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSelected({
+                          deviceShowHomeBar: !selectedElement.deviceShowHomeBar,
+                        })
+                      }
+                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${
+                        selectedElement.deviceShowHomeBar
+                          ? 'border-white/30 bg-white/[0.08] text-white'
+                          : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                      }`}
+                    >
+                      <span>底部横条</span>
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          selectedElement.deviceShowHomeBar ? 'bg-emerald-400' : 'bg-white/20'
+                        }`}
+                      />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSelected({
+                        deviceShowGlare: !selectedElement.deviceShowGlare,
+                      })
+                    }
+                    className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${
+                      selectedElement.deviceShowGlare
+                        ? 'border-white/30 bg-white/[0.08] text-white'
+                        : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                    }`}
+                  >
+                    <span>屏幕玻璃反光</span>
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        selectedElement.deviceShowGlare ? 'bg-emerald-400' : 'bg-white/20'
+                      }`}
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSelected({
+                        objectFit: (selectedElement.objectFit || 'cover') === 'cover' ? 'contain' : 'cover',
+                      })
+                    }
+                    className="py-2 px-2.5 rounded-xl border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.08] text-white/85 text-[11px] font-bold transition-all flex items-center justify-between"
+                  >
+                    <span>画面填充</span>
+                    <span className="text-[10px] font-mono text-red-300">
+                      {(selectedElement.objectFit || 'cover') === 'cover' ? '铺满' : '完整'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* 屏幕衬底色（当 contain 完整模式或顶部留白栏时常用） */}
+                {(selectedElement.objectFit === 'contain' || curStatusMode === 'solid') && (
+                  <div className="flex items-center justify-between gap-2 bg-white/[0.03] px-3 py-2 rounded-xl border border-white/[0.06]">
+                    <span className="text-[11px] font-bold text-white/70">屏幕衬底颜色</span>
+                    <div className="flex items-center gap-2">
+                      {['#ffffff', '#f5f5f7', '#111827', '#000000'].map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => updateSelected({ deviceScreenBg: c })}
+                          className="w-5 h-5 rounded-full border border-white/25"
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        value={selectedElement.deviceScreenBg || '#ffffff'}
+                        onChange={(e) => updateSelected({ deviceScreenBg: e.target.value })}
+                        className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* 7. 尺寸缩放、立体阴影与快捷居中 */}
+                <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+                          样机宽度 (宽 %)
+                        </label>
+                        <span className="text-[10px] font-mono font-bold text-white/75">
+                          {selectedElement.widthPct ?? 46}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={18}
+                        max={96}
+                        step={1}
+                        value={selectedElement.widthPct ?? 46}
+                        onChange={(e) => updateSelected({ widthPct: Number(e.target.value) })}
+                        className="w-full accent-red-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5 block">
+                        立体投影
+                      </label>
+                      <select
+                        value={selectedElement.shadowLevel ?? 3}
+                        onChange={(e) => updateSelected({ shadowLevel: Number(e.target.value) as any })}
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs font-bold focus:outline-none"
+                      >
+                        <option value={0} className="bg-neutral-900 text-white">0 · 无投影</option>
+                        <option value={1} className="bg-neutral-900 text-white">1 · 柔和微影</option>
+                        <option value={2} className="bg-neutral-900 text-white">2 · 自然立体</option>
+                        <option value={3} className="bg-neutral-900 text-white">3 · 影棚级深邃</option>
+                        <option value={4} className="bg-neutral-900 text-white">4 · 强悬浮景深</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const w = selectedElement.widthPct ?? 46;
+                        updateSelected({ x: Math.round(((100 - w) / 2) * 10) / 10 });
+                      }}
+                      className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-white/75 hover:text-white border border-white/[0.08] text-[11px] font-bold transition-colors"
+                    >
+                      水平居中对齐
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateSelected({ rotation: 0, scale: 1 })}
+                      className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-white/75 hover:text-white border border-white/[0.08] text-[11px] font-bold transition-colors"
+                    >
+                      重置旋转与缩放
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       ) : (
         /* ============================================================

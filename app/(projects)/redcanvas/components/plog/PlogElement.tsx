@@ -13,6 +13,7 @@ import { TimestampBlock } from './TimestampBlock';
 import { HeadlineWidgetBlock } from './HeadlineWidgetBlock';
 import { MemoWidgetBlock } from './MemoWidgetBlock';
 import { StackWidgetBlock } from './StackWidgetBlock';
+import { DeviceWidgetBlock } from './DeviceWidgetBlock';
 import { ElementToolbar } from './ElementToolbar';
 import { mdRenderer, ensureMathBlockParagraph } from './mathRender';
 
@@ -235,7 +236,8 @@ export const PlogElement: React.FC<PlogElementProps> = ({
         element.type === 'longtext' ? '120px' :
           element.type === 'annotation' ? '100px' :
             element.type === 'timestamp' ? '120px' :
-              element.type === 'stack' ? '130px' : '48px',
+              element.type === 'stack' ? '130px' :
+                element.type === 'device' ? '110px' : '48px',
     minHeight:
       isImageLike ? '60px' :
         element.type === 'longtext' ? '80px' :
@@ -246,9 +248,11 @@ export const PlogElement: React.FC<PlogElementProps> = ({
     wrapperStyle.width = `${element.widthPct}%`;
   } else if (element.type === 'stack') {
     wrapperStyle.width = '44%';
+  } else if (element.type === 'device') {
+    wrapperStyle.width = '46%';
   }
   if (element.heightPct !== undefined) {
-    if (!hasRatio && element.type !== 'stack') {
+    if (!hasRatio && element.type !== 'stack' && element.type !== 'device') {
       wrapperStyle.height = `${element.heightPct}%`;
     }
   }
@@ -711,6 +715,13 @@ export const PlogElement: React.FC<PlogElementProps> = ({
         <StackWidgetBlock
           element={element}
           textInlines={textInlines}
+        />
+      )}
+
+      {element.type === 'device' && (
+        <DeviceWidgetBlock
+          element={element}
+          onImageFallback={(id, dataUrl) => updateElement(id, { imageUrl: dataUrl })}
         />
       )}
 

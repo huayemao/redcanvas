@@ -36,10 +36,11 @@ export const CanvasControlTab: React.FC = () => {
   } = useStudioStore();
 
   const handleAutoColor = () => {
-    // 优先用当前选中 image/asset 元素的图片；否则回退到图库第一张
+    // 优先用当前选中 image/asset/device 元素的图片；否则回退到样机截图或图库第一张
     const sel = floatingElements.find((e) => e.id === selectedElementId);
     const url =
-      (sel && (sel.type === 'image' || sel.type === 'asset') && sel.imageUrl) ||
+      (sel && (sel.type === 'image' || sel.type === 'asset' || sel.type === 'device') && sel.imageUrl) ||
+      floatingElements.find((e) => e.type === 'device' && e.imageUrl)?.imageUrl ||
       images[0]?.url;
     if (url) {
       autoExtractColors(url);

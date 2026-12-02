@@ -29,6 +29,7 @@ import {
   SlidersHorizontal,
   X,
   Component,
+  Smartphone,
 } from 'lucide-react';
 import { PlogElement } from '../../types';
 import { FONTS, PRESET_COLORS } from '../../constants';
@@ -77,6 +78,7 @@ export const ElementsControlTab: React.FC = () => {
   // ========== 快捷添加（统一走 addElementByType） ==========
   const addButtons = [
     { handler: () => addElementByType('background'), icon: Palette, label: '画布背景', tint: 'text-rose-400' },
+    { handler: () => addElementByType('device'), icon: Smartphone, label: '设备样机', tint: 'text-sky-400' },
     { handler: () => addElementByType('image'), icon: ImageIcon, label: '图片', tint: 'text-emerald-400' },
     { handler: () => addElementByType('text'), icon: Type, label: '文本框', tint: 'text-blue-400' },
     { handler: () => addElementByType('asset'), icon: Shapes, label: '图形素材', tint: 'text-fuchsia-400' },
@@ -223,10 +225,10 @@ export const ElementsControlTab: React.FC = () => {
                             : 'bg-white/[0.04] text-white/40'
                           }`}
                       >
-                        {isBg ? 'BG' : (el.type === 'timestamp' ? '时间戳' : el.type === 'headline' ? '标题组' : el.type === 'memo' ? '便签' : el.type === 'stack' ? '叠卡' : el.type.slice(0, 4))}
+                        {isBg ? 'BG' : (el.type === 'timestamp' ? '时间戳' : el.type === 'headline' ? '标题组' : el.type === 'memo' ? '便签' : el.type === 'stack' ? '叠卡' : el.type === 'device' ? '样机' : el.type.slice(0, 4))}
                       </span>
                       <span className="text-xs font-bold text-white/80 truncate">
-                        {el.type === 'timestamp' ? (el.content || '时间戳控件') : el.type === 'stack' ? (el.content || '层叠相卡控件') : el.content || el.imageUrl || `[${el.type}]`}
+                        {el.type === 'timestamp' ? (el.content || '时间戳控件') : el.type === 'stack' ? (el.content || '层叠相卡控件') : el.type === 'device' ? (el.content || '设备样机控件') : el.content || el.imageUrl || `[${el.type}]`}
                       </span>
                     </div>
 
@@ -367,6 +369,7 @@ export const ElementPropertyPanel: React.FC = () => {
 
   const isWidgetType =
     selected.type === 'stack' ||
+    selected.type === 'device' ||
     selected.type === 'timestamp' ||
     selected.type === 'headline' ||
     selected.type === 'memo';
@@ -389,6 +392,8 @@ export const ElementPropertyPanel: React.FC = () => {
               <div className="font-black text-white text-[12px] truncate">
                 {selected.type === 'stack'
                   ? '画报层叠相卡控件'
+                  : selected.type === 'device'
+                  ? '逼真设备样机控件'
                   : selected.type === 'timestamp'
                   ? '时间戳复合控件'
                   : selected.type === 'headline'
@@ -500,6 +505,45 @@ export const ElementPropertyPanel: React.FC = () => {
                     <path d="M9 4h6M9 20h6M4 9v6M20 9v6" />
                   </svg>
                   占满画布（按高铺满）
+                </button>
+              </div>
+            </>
+          ) : selected.type === 'device' ? (
+            <>
+              <div className="grid grid-cols-2 gap-2 mt-2">
+                <NumberField
+                  label="宽 %"
+                  value={selected.widthPct ?? 46}
+                  min={15}
+                  max={98}
+                  step={1}
+                  onChange={(v) => update({ widthPct: v as number | undefined })}
+                />
+                <NumberField
+                  label="高 %（硬件比例锁定）"
+                  value={selected.heightPct}
+                  disabled
+                  placeholder={selected.deviceModel || 'iphone-pro'}
+                  onChange={() => {}}
+                />
+              </div>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const w = selected.widthPct ?? 46;
+                    update({ x: Math.round(((100 - w) / 2) * 10) / 10 });
+                  }}
+                  className="flex-1 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border border-white/[0.08] text-[11px] font-bold transition-colors"
+                >
+                  水平居中对齐
+                </button>
+                <button
+                  type="button"
+                  onClick={() => update({ rotation: 0, scale: 1 })}
+                  className="flex-1 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border border-white/[0.08] text-[11px] font-bold transition-colors"
+                >
+                  重置旋转缩放
                 </button>
               </div>
             </>
@@ -1060,8 +1104,22 @@ export const ElementPropertyPanel: React.FC = () => {
         </>
       )}
 
-      {/* 复合控件提示（时间戳 / 主副标题 / 便签 / 层叠相卡） */}
-      {(selected.type === 'timestamp' || selected.type === 'headline' || selected.type === 'memo' || selected.type === 'stack') && (
+      {/* 设备样机快捷换图（右侧属性栏即刻上传截图，更多机型/材质/状态栏在左侧控件面板） */}
+      {selected.type === 'device' && (
+        <Section title="屏幕画面快捷替换">
+          <ImagePickerField
+            value={selected.imageUrl || ''}
+            placeholder="留空展示示例界面，或粘贴图片 URL"
+            onChange={(v) => update({ imageUrl: v })}
+            onFileLoaded={(url) => {
+              if (autoColorEnabled) autoExtractColors(url);
+            }}
+          />
+        </Section>
+      )}
+
+      {/* 复合控件提示（时间戳 / 主副标题 / 便签 / 层叠相卡 / 设备样机） */}
+      {(selected.type === 'timestamp' || selected.type === 'headline' || selected.type === 'memo' || selected.type === 'stack' || selected.type === 'device') && (
         <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-center space-y-3">
           <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto text-red-400">
             <Component className="w-5 h-5" />

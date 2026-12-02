@@ -1022,11 +1022,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       const nextElements = state.floatingElements.filter((el) => el.id !== id);
 
       let nextImages = state.images;
-      if (target && (target.type === 'image' || target.type === 'asset') && target.imageUrl) {
+      if (target && (target.type === 'image' || target.type === 'asset' || target.type === 'device') && target.imageUrl) {
         const deletedUrl = target.imageUrl;
         const isStillUsed = nextElements.some(
           (el) =>
-            ((el.type === 'image' || el.type === 'asset') && el.imageUrl === deletedUrl) ||
+            ((el.type === 'image' || el.type === 'asset' || el.type === 'device') && el.imageUrl === deletedUrl) ||
             (el.type === 'background' && (el.bgVariant === 'blur' || state.bgType === 'blur') && el.imageUrl === deletedUrl)
         );
         if (!isStillUsed) {
@@ -1586,6 +1586,29 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           fontSize: 14,
           fontWeight: 800,
           shadowLevel: 0,
+        };
+        break;
+      case 'device':
+        base = {
+          id: `widget-device-${UID()}`,
+          type: 'device',
+          content: 'iPhone 16 Pro 样机',
+          deviceModel: 'iphone-pro',
+          deviceFinish: 'space-black',
+          deviceOrientation: 'portrait',
+          deviceShowNotch: true,
+          deviceStatusBarMode: 'overlay',
+          deviceStatusTheme: 'dark',
+          deviceShowHomeBar: true,
+          deviceShowGlare: false,
+          deviceTimeText: '9:41',
+          imageUrl: '',
+          objectFit: 'cover',
+          widthPct: 46,
+          x: 27,
+          y: 10,
+          zIndex: nextZ,
+          shadowLevel: 3,
         };
         break;
       default:

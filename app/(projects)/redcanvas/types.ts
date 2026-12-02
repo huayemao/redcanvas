@@ -85,7 +85,23 @@ export type PlogElementType =
   | 'timestamp'
   | 'headline'
   | 'memo'
-  | 'stack';
+  | 'stack'
+  | 'device';
+
+export type DeviceModel =
+  | 'iphone-pro'
+  | 'ipad-pro'
+  | 'macbook-pro'
+  | 'studio-display'
+  | 'mac-window';
+
+export type DeviceFinish =
+  | 'space-black'
+  | 'natural-titanium'
+  | 'white-silver'
+  | 'desert-gold';
+
+export type DeviceStatusBarMode = 'off' | 'overlay' | 'solid';
 
 export interface PlogElement {
   id: string;
@@ -176,6 +192,20 @@ export interface PlogElement {
   stackCardAspect?: '3:4' | '1:1' | '4:3' | '9:16'; // 单卡比例
   stackCardWidth?: number;     // 单卡基准宽度 (px)
   showCountBadge?: boolean;    // 是否显示张数角标
+
+  // 5. 逼真设备样机控件专属 (Device Frame)
+  deviceModel?: DeviceModel;
+  deviceFinish?: DeviceFinish;
+  deviceOrientation?: 'portrait' | 'landscape';
+  deviceShowNotch?: boolean;           // 灵动岛 / MacBook 刘海 / 窗口地址栏
+  deviceStatusBarMode?: DeviceStatusBarMode; // 系统状态栏：'off' 不显示 / 'overlay' 悬浮 / 'solid' 独立顶栏
+  deviceStatusTheme?: 'dark' | 'light'; // 状态栏图标文字深浅 ('dark'=深色字适配浅底截图, 'light'=白色字适配深底截图)
+  deviceShowHomeBar?: boolean;         // 底部 Home Indicator 横条
+  deviceShowGlare?: boolean;           // 屏幕玻璃柔光反射层
+  deviceWindowUrl?: string;            // macOS 窗口地址栏/标题文案
+  deviceWindowAspect?: '16:10' | '16:9' | '4:3' | '3:4' | '1:1';
+  deviceScreenBg?: string;             // 屏幕衬底色（contain 留白或独立状态栏底色）
+  deviceTimeText?: string;             // 状态栏时间文案（默认 9:41）
 }
 
 /** 预设阴影等级 → CSS box-shadow（与"默认好看"对齐） */
