@@ -1,12 +1,17 @@
 'use client';
 
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import {
   DeviceFinish,
   DeviceModel,
-  DeviceStatusBarMode,
   PlogElement as PlogElementType,
 } from '../../types';
+import {
+  ExtractedScreenBgResult,
+  extractScreenBgColors,
+  getCachedScreenBgColors,
+  isBgDarkForStatus,
+} from '../../lib/colorExtractor';
 
 interface DeviceWidgetBlockProps {
   element: PlogElementType;
@@ -295,33 +300,94 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
   const reactId = useId().replace(/[^a-zA-Z0-9]/g, '');
   const uid = `dev-${reactId}`;
 
+  const [extractedBg, setExtractedBg] = useState<ExtractedScreenBgResult | null>(() =>
+    getCachedScreenBgColors(element.imageUrl)
+  );
+
+  useEffect(() => {
+    const url = element.imageUrl;
+    if (!url) {
+      setExtractedBg(null);
+      return;
+    }
+    const cached = getCachedScreenBgColors(url);
+    if (cached) {
+      setExtractedBg(cached);
+      return;
+    }
+    let cancelled = false;
+    extractScreenBgColors(url).then((res) => {
+      if (!cancelled && res) {
+        setExtractedBg(res);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [element.imageUrl]);
+
   const model: DeviceModel = element.deviceModel || 'iphone-pro';
   const finish: DeviceFinish = element.deviceFinish || 'space-black';
   const palette = DEVICE_FINISH_PALETTES[finish] || DEVICE_FINISH_PALETTES['space-black'];
   const orientation = element.deviceOrientation || 'portrait';
   const showNotch = element.deviceShowNotch !== false;
-  const statusBarMode: DeviceStatusBarMode = element.deviceStatusBarMode ?? (model === 'iphone-pro' ? 'overlay' : 'off');
-  const statusTheme = element.deviceStatusTheme || 'dark';
+
+  // 默认开启刘海/状态栏避让安全区（防止灵动岛或 MacBook 刘海遮挡截图顶部内容）
+  const safeAreaEnabled =
+    element.deviceSafeArea !== undefined
+      ? element.deviceSafeArea
+      : element.deviceStatusBarMode === 'off'
+      ? true
+      : true;
+
+  const showStatusBar =
+    element.deviceShowStatusBar !== undefined
+      ? element.deviceShowStatusBar
+      : element.deviceStatusBarMode !== undefined
+      ? element.deviceStatusBarMode !== 'off'
+      : model === 'iphone-pro' || model === 'ipad-pro';
+
+  const bgMode: 'auto' | 'custom' =
+    element.deviceScreenBgMode ||
+    (element.deviceScreenBg && element.deviceScreenBg !== 'transparent' ? 'custom' : 'auto');
+
+  const fallbackBg = element.deviceStatusTheme === 'light' ? '#0b0c10' : '#f4f4f6';
+  const screenBg =
+    bgMode === 'custom' && element.deviceScreenBg && element.deviceScreenBg !== 'transparent'
+      ? element.deviceScreenBg
+      : extractedBg?.recommended || fallbackBg;
+
+  const autoIsDark = isBgDarkForStatus(screenBg);
+  // 若用户显式设了 light/dark 则尊重，若为 auto（或旧存档未设 bgMode）则根据实际顶栏背景色自动匹配高对比度状态栏颜色
+  const effectiveDarkBg =
+    element.deviceStatusTheme === 'light'
+      ? true
+      : element.deviceStatusTheme === 'dark' && element.deviceScreenBgMode !== undefined
+      ? false
+      : autoIsDark;
+
+  const statusColor = effectiveDarkBg ? '#ffffff' : '#0f1115';
   const showHomeBar = element.deviceShowHomeBar ?? false;
   const showGlare = element.deviceShowGlare ?? false;
   const shadowLevel = element.shadowLevel ?? 3;
   const objectFit = element.objectFit || 'cover';
   const timeText = element.deviceTimeText || '9:41';
-  const statusColor = statusTheme === 'light' ? '#ffffff' : '#0f1115';
-  const defaultScreenBg = statusTheme === 'light' ? '#0b0c10' : '#ffffff';
-  const screenBg =
-    element.deviceScreenBg && element.deviceScreenBg !== 'transparent'
-      ? element.deviceScreenBg
-      : defaultScreenBg;
 
-  const renderScreenImage = (isDesktop: boolean, topSafePct: number) => {
-    const hasTopSafeBar = statusBarMode === 'solid' && topSafePct > 0;
+  const renderScreenImage = (
+    isDesktop: boolean,
+    topSafePct: number,
+    leftSafePct: number = 0
+  ) => {
+    const hasImage = Boolean(element.imageUrl);
+    const useTopSafe = hasImage && safeAreaEnabled && topSafePct > 0;
+    const useLeftSafe = hasImage && safeAreaEnabled && leftSafePct > 0;
+
     return (
       <div
-        className="w-full h-full flex flex-col overflow-hidden"
+        className={`w-full h-full flex ${useLeftSafe ? 'flex-row' : 'flex-col'} overflow-hidden`}
         style={{ backgroundColor: screenBg }}
       >
-        {hasTopSafeBar && (
+        {useTopSafe && (
           <div
             className="w-full shrink-0"
             style={{
@@ -330,7 +396,16 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
             }}
           />
         )}
-        <div className="w-full flex-1 min-h-0 relative overflow-hidden">
+        {useLeftSafe && (
+          <div
+            className="h-full shrink-0"
+            style={{
+              width: `${leftSafePct}%`,
+              backgroundColor: screenBg,
+            }}
+          />
+        )}
+        <div className="w-full h-full flex-1 min-w-0 min-h-0 relative overflow-hidden">
           {element.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -338,7 +413,10 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
               crossOrigin={isRemoteUrl(element.imageUrl) ? 'anonymous' : undefined}
               alt=""
               className="w-full h-full block"
-              style={{ objectFit }}
+              style={{
+                objectFit,
+                objectPosition: objectFit === 'cover' ? 'top center' : 'center',
+              }}
               draggable={false}
               onError={() => {
                 const src = element.imageUrl;
@@ -358,7 +436,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
               }}
             />
           ) : (
-            <DemoScreenContent isDesktop={isDesktop} darkTheme={statusTheme === 'light'} />
+            <DemoScreenContent isDesktop={isDesktop} darkTheme={effectiveDarkBg} />
           )}
         </div>
       </div>
@@ -377,7 +455,9 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
     const sw = isLandscape ? 852 : 396;
     const sh = isLandscape ? 396 : 852;
     const sr = 52;
-    const topSafePct = !isLandscape ? (58 / sh) * 100 : 0;
+    const topSafeUnits = showNotch ? 56 : showStatusBar ? 44 : 0;
+    const topSafePct = !isLandscape && topSafeUnits > 0 ? (topSafeUnits / sh) * 100 : 0;
+    const leftSafePct = isLandscape && showNotch ? (56 / sw) * 100 : 0;
 
     return (
       <div
@@ -521,7 +601,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
             borderRadius: `${(sr / sw) * 100}% / ${(sr / sh) * 100}%`,
           }}
         >
-          {renderScreenImage(false, topSafePct)}
+          {renderScreenImage(false, topSafePct, leftSafePct)}
 
           {/* 柔光棚玻璃斜向高光层 */}
           {showGlare && (
@@ -572,7 +652,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
           />
 
           {/* 状态栏文案与图标（竖屏模式） */}
-          {statusBarMode !== 'off' && !isLandscape && (
+          {showStatusBar && !isLandscape && (
             <g>
               <text
                 x="84"
@@ -640,7 +720,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
                 width="140"
                 height="5"
                 rx="2.5"
-                fill={statusTheme === 'light' ? 'rgba(255,255,255,0.82)' : 'rgba(15,17,21,0.78)'}
+                fill={effectiveDarkBg ? 'rgba(255,255,255,0.82)' : 'rgba(15,17,21,0.78)'}
               />
             ) : (
               <rect
@@ -649,7 +729,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
                 width="180"
                 height="5"
                 rx="2.5"
-                fill={statusTheme === 'light' ? 'rgba(255,255,255,0.82)' : 'rgba(15,17,21,0.78)'}
+                fill={effectiveDarkBg ? 'rgba(255,255,255,0.82)' : 'rgba(15,17,21,0.78)'}
               />
             )
           )}
@@ -670,7 +750,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
     const sw = vw - 64;
     const sh = vh - 64;
     const sr = 22;
-    const topSafePct = (28 / sh) * 100;
+    const topSafePct = showStatusBar ? (28 / sh) * 100 : 0;
 
     return (
       <div
@@ -799,7 +879,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
             strokeWidth="0.7"
           />
 
-          {statusBarMode !== 'off' && (
+          {showStatusBar && (
             <g>
               <text
                 x={sx + 22}
@@ -822,7 +902,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
               width="190"
               height="4.5"
               rx="2.25"
-              fill={statusTheme === 'light' ? 'rgba(255,255,255,0.8)' : 'rgba(15,17,21,0.75)'}
+              fill={effectiveDarkBg ? 'rgba(255,255,255,0.8)' : 'rgba(15,17,21,0.75)'}
             />
           )}
         </svg>
@@ -840,7 +920,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
     const sy = 30;
     const sw = 812;
     const sh = 516;
-    const topSafePct = (22 / sh) * 100;
+    const topSafePct = showNotch || showStatusBar ? (24 / sh) * 100 : 0;
 
     return (
       <div
@@ -1021,17 +1101,17 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
           />
 
           {/* macOS 顶部菜单栏 */}
-          {statusBarMode !== 'off' && (
+          {showStatusBar && (
             <g>
-              {statusBarMode === 'overlay' && (
+              {!safeAreaEnabled && (
                 <path
-                  d={`M ${sx + 11} ${sy} H ${sx + sw - 11} A 11 11 0 0 1 ${sx + sw} ${sy + 11} V ${sy + 22} H ${sx} V ${sy + 11} A 11 11 0 0 1 ${sx + 11} ${sy} Z`}
-                  fill={statusTheme === 'light' ? 'rgba(15,17,22,0.52)' : 'rgba(255,255,255,0.68)'}
+                  d={`M ${sx + 11} ${sy} H ${sx + sw - 11} A 11 11 0 0 1 ${sx + sw} ${sy + 11} V ${sy + 24} H ${sx} V ${sy + 11} A 11 11 0 0 1 ${sx + 11} ${sy} Z`}
+                  fill={effectiveDarkBg ? 'rgba(15,17,22,0.52)' : 'rgba(255,255,255,0.68)'}
                 />
               )}
               <text
                 x={sx + 18}
-                y={sy + 15}
+                y={sy + 16}
                 fill={statusColor}
                 fontSize="10.5"
                 fontWeight="700"
@@ -1041,7 +1121,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
               </text>
               <text
                 x={sx + sw - 16}
-                y={sy + 15}
+                y={sy + 16}
                 textAnchor="end"
                 fill={statusColor}
                 fontSize="10.5"
@@ -1079,7 +1159,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
     const sy = 40;
     const sw = 860;
     const sh = 484; // 16:9
-    const topSafePct = (20 / sh) * 100;
+    const topSafePct = showStatusBar ? (22 / sh) * 100 : 0;
 
     return (
       <div
@@ -1207,15 +1287,15 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
             stroke="#060608"
             strokeWidth="2"
           />
-          {statusBarMode !== 'off' && (
+          {showStatusBar && (
             <g>
-              {statusBarMode === 'overlay' && (
+              {!safeAreaEnabled && (
                 <rect
                   x={sx}
                   y={sy}
                   width={sw}
-                  height="20"
-                  fill={statusTheme === 'light' ? 'rgba(15,17,22,0.52)' : 'rgba(255,255,255,0.68)'}
+                  height="22"
+                  fill={effectiveDarkBg ? 'rgba(15,17,22,0.52)' : 'rgba(255,255,255,0.68)'}
                 />
               )}
               <text

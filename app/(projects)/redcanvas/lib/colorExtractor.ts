@@ -885,6 +885,239 @@ export async function extractPaletteCandidates(
 }
 
 // ============================================================================
+//  设备样机刘海安全区 / 屏幕衬底 — 最相近背景色精准提取（含内存缓存）
+// ============================================================================
+
+export interface ExtractedScreenBgResult {
+  /** 优先推荐色：截图顶部边缘存在明确底色时无缝衔接顶部，否则回退全图最大面积原色 */
+  recommended: string;
+  /** 截图顶部边缘主底色 */
+  topEdge: string;
+  /** 全图最大面积原始背景色（与配色方案「原色·最大面积」同源，保留黑白灰极值） */
+  dominantRaw: string;
+  /** 经杂志美学柔和化后的背景色 */
+  dominantRefined: string;
+  /** 去重后的候选背景色列表（供样机面板一键切换） */
+  candidates: Array<{ hex: string; label: string }>;
+  /** 推荐底色是否偏深（基于 WCAG 对比度判定状态栏文字宜用浅色还是深色） */
+  isDark: boolean;
+}
+
+const screenBgCache = new Map<string, ExtractedScreenBgResult>();
+const screenBgInflight = new Map<string, Promise<ExtractedScreenBgResult | null>>();
+
+export function getCachedScreenBgColors(imageSrc?: string | null): ExtractedScreenBgResult | null {
+  if (!imageSrc) return null;
+  return screenBgCache.get(imageSrc) ?? null;
+}
+
+/** 根据任意背景色，用 WCAG 对比度选出状态栏文字/图标应为浅色还是深色 */
+export function isBgDarkForStatus(bgHex: string): boolean {
+  try {
+    return contrastRatio('#FFFFFF', bgHex) > contrastRatio('#0F1115', bgHex);
+  } catch {
+    return false;
+  }
+}
+
+type WeightedBucket = {
+  weight: number;
+  sumR: number;
+  sumG: number;
+  sumB: number;
+  qR: number;
+  qG: number;
+  qB: number;
+};
+
+function extractClustersFromPixels(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  yStart: number,
+  yEnd: number,
+  boostTopAndCorners: boolean,
+): Array<{ hex: string; r: number; g: number; b: number; share: number }> {
+  const buckets: Record<string, WeightedBucket> = {};
+  let totalWeight = 0;
+
+  for (let y = yStart; y < yEnd; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4;
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const a = data[idx + 3];
+      if (a < 128) continue;
+
+      let w = 1;
+      if (boostTopAndCorners) {
+        if (y <= yStart + 1) w += 1.5;
+        if (x < width * 0.18 || x > width * 0.82) w += 0.8;
+      }
+
+      const qR = Math.floor(r / 8) * 8;
+      const qG = Math.floor(g / 8) * 8;
+      const qB = Math.floor(b / 8) * 8;
+      const key = `${qR},${qG},${qB}`;
+      let bkt = buckets[key];
+      if (!bkt) {
+        bkt = { weight: 0, sumR: 0, sumG: 0, sumB: 0, qR, qG, qB };
+        buckets[key] = bkt;
+      }
+      bkt.weight += w;
+      bkt.sumR += r * w;
+      bkt.sumG += g * w;
+      bkt.sumB += b * w;
+      totalWeight += w;
+    }
+  }
+
+  if (totalWeight <= 0) return [];
+  const list = Object.values(buckets).sort((a, b) => b.weight - a.weight);
+
+  // 对排名前列的峰值桶，合并 ±12 RGB 邻域内的像素求精确加权均值，消除分桶边界量化色差
+  const results: Array<{ hex: string; r: number; g: number; b: number; share: number }> = [];
+  const used = new Set<WeightedBucket>();
+
+  for (const peak of list) {
+    if (used.has(peak)) continue;
+    let wSum = 0;
+    let rSum = 0;
+    let gSum = 0;
+    let bSum = 0;
+    const peakMeanR = peak.sumR / peak.weight;
+    const peakMeanG = peak.sumG / peak.weight;
+    const peakMeanB = peak.sumB / peak.weight;
+
+    for (const other of list) {
+      if (used.has(other)) continue;
+      const mR = other.sumR / other.weight;
+      const mG = other.sumG / other.weight;
+      const mB = other.sumB / other.weight;
+      if (
+        Math.abs(mR - peakMeanR) <= 12 &&
+        Math.abs(mG - peakMeanG) <= 12 &&
+        Math.abs(mB - peakMeanB) <= 12
+      ) {
+        used.add(other);
+        wSum += other.weight;
+        rSum += other.sumR;
+        gSum += other.sumG;
+        bSum += other.sumB;
+      }
+    }
+
+    const finalR = clamp255(rSum / wSum);
+    const finalG = clamp255(gSum / wSum);
+    const finalB = clamp255(bSum / wSum);
+    results.push({
+      hex: rgbToHex({ r: finalR, g: finalG, b: finalB }),
+      r: finalR,
+      g: finalG,
+      b: finalB,
+      share: wSum / totalWeight,
+    });
+    if (results.length >= 6) break;
+  }
+
+  return results;
+}
+
+/**
+ * 提取与截图最相近的屏幕背景颜色（用于手机灵动岛/MacBook 刘海避让顶栏及 contain 衬底）：
+ * 1) 精确采样截图顶部边缘带（无量化色差，支持纯白 #FFFFFF / 纯黑 #000000 / 浅灰 / 彩色顶栏）
+ * 2) 同时计算全图最大面积原色（与配色方案「原色·最大面积」一致）与柔和主色作为备选
+ */
+export async function extractScreenBgColors(
+  imageSrc: string,
+): Promise<ExtractedScreenBgResult | null> {
+  if (!imageSrc || typeof window === 'undefined') return null;
+  const cached = screenBgCache.get(imageSrc);
+  if (cached) return cached;
+  const inflight = screenBgInflight.get(imageSrc);
+  if (inflight) return inflight;
+
+  const task = new Promise<ExtractedScreenBgResult | null>((resolve) => {
+    const img = new Image();
+    if (/^https?:\/\//i.test(imageSrc)) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        const W = 120;
+        const H = 120;
+        canvas.width = W;
+        canvas.height = H;
+        ctx.drawImage(img, 0, 0, W, H);
+        const data = ctx.getImageData(0, 0, W, H).data;
+
+        const topClusters = extractClustersFromPixels(data, W, H, 0, 6, true);
+        const fullClusters = extractClustersFromPixels(data, W, H, 0, H, false);
+
+        if (fullClusters.length === 0) {
+          resolve(null);
+          return;
+        }
+
+        const dominantRaw = fullClusters[0].hex;
+        const topBest = topClusters[0] ?? fullClusters[0];
+        const topEdge = topBest.hex;
+        const dominantRefined = refineBackground(dominantRaw).refinedBg;
+
+        // 若截图顶部边缘存在占比 ≥ 35% 的稳定背景色（绝大多数 App/网页界面），优先用顶部边缘色实现零接缝融合；
+        // 若顶部是色彩杂乱的摄影大图，则回退到全图最大面积背景色
+        const recommended = topBest.share >= 0.35 ? topEdge : dominantRaw;
+
+        const candidates: Array<{ hex: string; label: string }> = [];
+        const pushUnique = (hex: string, label: string, minDiff = 10) => {
+          const rgb = hexToRgb(hex);
+          const dup = candidates.some((c) => {
+            const cr = hexToRgb(c.hex);
+            return Math.abs(cr.r - rgb.r) + Math.abs(cr.g - rgb.g) + Math.abs(cr.b - rgb.b) < minDiff;
+          });
+          if (!dup) candidates.push({ hex, label });
+        };
+
+        pushUnique(topEdge, '顶部衔接色', 8);
+        pushUnique(dominantRaw, '全图最大原色', 8);
+        pushUnique(dominantRefined, '柔和主底色', 12);
+        for (let i = 1; i < Math.min(4, fullClusters.length); i++) {
+          pushUnique(fullClusters[i].hex, `画面主色 ${i + 1}`, 24);
+        }
+
+        const result: ExtractedScreenBgResult = {
+          recommended,
+          topEdge,
+          dominantRaw,
+          dominantRefined,
+          candidates,
+          isDark: isBgDarkForStatus(recommended),
+        };
+        screenBgCache.set(imageSrc, result);
+        resolve(result);
+      } catch (e) {
+        console.warn('[ColorExtractor] extractScreenBgColors failed:', e);
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = imageSrc;
+  }).finally(() => {
+    screenBgInflight.delete(imageSrc);
+  });
+
+  screenBgInflight.set(imageSrc, task);
+  return task;
+}
+
+// ============================================================================
 //  对外暴露的纯函数工具（便于在 UI 里独立再算一次/做快速预览）
 // ============================================================================
 

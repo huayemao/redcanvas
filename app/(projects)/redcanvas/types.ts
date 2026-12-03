@@ -198,13 +198,16 @@ export interface PlogElement {
   deviceFinish?: DeviceFinish;
   deviceOrientation?: 'portrait' | 'landscape';
   deviceShowNotch?: boolean;           // 灵动岛 / MacBook 刘海 / 窗口地址栏
-  deviceStatusBarMode?: DeviceStatusBarMode; // 系统状态栏：'off' 不显示 / 'overlay' 悬浮 / 'solid' 独立顶栏
-  deviceStatusTheme?: 'dark' | 'light'; // 状态栏图标文字深浅 ('dark'=深色字适配浅底截图, 'light'=白色字适配深底截图)
+  deviceSafeArea?: boolean;            // 开启刘海/状态栏避让安全区（默认 true，防止刘海遮挡截图顶部内容）
+  deviceShowStatusBar?: boolean;       // 是否显示系统状态栏文字与信号电池图标
+  deviceStatusBarMode?: DeviceStatusBarMode; // [旧字段兼容] 'off' | 'overlay' | 'solid'
+  deviceStatusTheme?: 'auto' | 'dark' | 'light'; // 状态栏图标文字深浅 ('auto' 根据背景色自动对比)
+  deviceScreenBgMode?: 'auto' | 'custom'; // 安全区及屏幕衬底色模式：'auto' 自动取图片最相近背景色 / 'custom' 自定义
   deviceShowHomeBar?: boolean;         // 底部 Home Indicator 横条
   deviceShowGlare?: boolean;           // 屏幕玻璃柔光反射层
   deviceWindowUrl?: string;            // macOS 窗口地址栏/标题文案
   deviceWindowAspect?: '16:10' | '16:9' | '4:3' | '3:4' | '1:1';
-  deviceScreenBg?: string;             // 屏幕衬底色（contain 留白或独立状态栏底色）
+  deviceScreenBg?: string;             // 自定义屏幕衬底色
   deviceTimeText?: string;             // 状态栏时间文案（默认 9:41）
 }
 

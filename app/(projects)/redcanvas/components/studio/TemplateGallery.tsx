@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   useStudioStore,
   resolveStudioThemeColors,
@@ -10,8 +10,12 @@ import {
   PlogElement,
   DeviceModel,
   DeviceFinish,
-  DeviceStatusBarMode,
 } from '../../types';
+import {
+  ExtractedScreenBgResult,
+  extractScreenBgColors,
+  getCachedScreenBgColors,
+} from '../../lib/colorExtractor';
 import { FONTS } from '../../constants';
 import {
   Ratio,
@@ -70,6 +74,29 @@ export const TemplateGallery: React.FC = () => {
 
   // 检查当前是否有选中的复合控件
   const selectedElement = floatingElements.find((e) => e.id === selectedElementId) || null;
+  const deviceImageUrl = selectedElement?.type === 'device' ? selectedElement.imageUrl : undefined;
+  const [deviceBgInfo, setDeviceBgInfo] = useState<ExtractedScreenBgResult | null>(() =>
+    getCachedScreenBgColors(deviceImageUrl)
+  );
+
+  useEffect(() => {
+    if (!deviceImageUrl) {
+      setDeviceBgInfo(null);
+      return;
+    }
+    const cached = getCachedScreenBgColors(deviceImageUrl);
+    if (cached) {
+      setDeviceBgInfo(cached);
+      return;
+    }
+    let cancelled = false;
+    extractScreenBgColors(deviceImageUrl).then((res) => {
+      if (!cancelled && res) setDeviceBgInfo(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [deviceImageUrl]);
   const isWidgetSelected =
     selectedElement &&
     (selectedElement.type === 'timestamp' ||
@@ -900,9 +927,31 @@ export const TemplateGallery: React.FC = () => {
             const curModel: DeviceModel = selectedElement.deviceModel || 'iphone-pro';
             const curFinish: DeviceFinish = selectedElement.deviceFinish || 'space-black';
             const curOrientation = selectedElement.deviceOrientation || 'portrait';
-            const curStatusMode: DeviceStatusBarMode =
-              selectedElement.deviceStatusBarMode ?? (curModel === 'iphone-pro' ? 'overlay' : 'off');
-            const curStatusTheme = selectedElement.deviceStatusTheme || 'dark';
+            const curSafeArea = selectedElement.deviceSafeArea !== false;
+            const curShowStatusBar =
+              selectedElement.deviceShowStatusBar !== undefined
+                ? selectedElement.deviceShowStatusBar
+                : selectedElement.deviceStatusBarMode !== undefined
+                ? selectedElement.deviceStatusBarMode !== 'off'
+                : curModel === 'iphone-pro' || curModel === 'ipad-pro';
+            const curBgMode: 'auto' | 'custom' =
+              selectedElement.deviceScreenBgMode ||
+              (selectedElement.deviceScreenBg && selectedElement.deviceScreenBg !== 'transparent'
+                ? 'custom'
+                : 'auto');
+            const curStatusTheme: 'auto' | 'dark' | 'light' =
+              selectedElement.deviceStatusTheme && selectedElement.deviceScreenBgMode !== undefined
+                ? selectedElement.deviceStatusTheme
+                : selectedElement.deviceStatusTheme === 'light'
+                ? 'light'
+                : 'auto';
+
+            const autoRecommendedBg = deviceBgInfo?.recommended || '#f4f4f6';
+            const activeScreenBg =
+              curBgMode === 'custom' && selectedElement.deviceScreenBg
+                ? selectedElement.deviceScreenBg
+                : autoRecommendedBg;
+
             const supportsOrientation = curModel === 'iphone-pro' || curModel === 'ipad-pro';
             const supportsHomeBar = curModel === 'iphone-pro' || curModel === 'ipad-pro';
             const supportsNotch =
@@ -954,10 +1003,8 @@ export const TemplateGallery: React.FC = () => {
                 deviceModel: nextModel,
                 content: nextName,
                 deviceOrientation: 'portrait',
-                deviceStatusBarMode:
-                  nextModel === 'iphone-pro' || nextModel === 'ipad-pro'
-                    ? 'overlay'
-                    : 'off',
+                deviceSafeArea: true,
+                deviceShowStatusBar: nextModel === 'iphone-pro' || nextModel === 'ipad-pro',
                 widthPct: targetW,
                 x: Math.round((100 - targetW) / 2),
                 y: isNextDesktop ? 20 : 12,
@@ -1247,65 +1294,203 @@ export const TemplateGallery: React.FC = () => {
                   </div>
                 )}
 
-                {/* 5. 系统状态栏 / 顶栏模式（非 mac-window 时显示） */}
+                {/* 5. 刘海防遮挡安全区 & 自动背景色融合 */}
                 {curModel !== 'mac-window' && (
-                  <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
-                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-                      系统状态栏 / 菜单栏 · Status Bar
-                    </label>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {(
-                        [
-                          { id: 'off', label: '关闭(原图自带)' },
-                          { id: 'overlay', label: '透明悬浮' },
-                          { id: 'solid', label: '顶部留白栏' },
-                        ] as const
-                      ).map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => updateSelected({ deviceStatusBarMode: m.id })}
-                          className={`py-1.5 px-1.5 rounded-xl text-[10px] font-black transition-all border ${
-                            curStatusMode === m.id
-                              ? 'bg-white text-black border-white shadow'
-                              : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
+                  <div className="space-y-2.5 p-3 rounded-2xl bg-white/[0.025] border border-white/[0.07]">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[10px] font-black text-white/60 uppercase tracking-widest">
+                        刘海防遮挡 · Notch Safe Area
+                      </label>
+                      <span className="text-[9px] font-bold text-emerald-400/90">
+                        {curSafeArea ? '已避让刘海' : '全屏贴顶'}
+                      </span>
                     </div>
 
-                    {curStatusMode !== 'off' && (
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="flex items-center gap-1 bg-white/[0.03] p-1 rounded-xl border border-white/[0.06]">
-                          {(
-                            [
-                              { id: 'dark', label: '深色字(浅底)' },
-                              { id: 'light', label: '浅色字(深底)' },
-                            ] as const
-                          ).map((t) => (
-                            <button
-                              key={t.id}
-                              type="button"
-                              onClick={() => updateSelected({ deviceStatusTheme: t.id })}
-                              className={`flex-1 py-1 rounded-lg text-[10px] font-bold transition-all ${
-                                curStatusTheme === t.id
-                                  ? 'bg-white/20 text-white shadow-sm'
-                                  : 'text-white/45 hover:text-white'
-                              }`}
-                            >
-                              {t.label}
-                            </button>
-                          ))}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => updateSelected({ deviceSafeArea: true })}
+                        className={`py-1.5 px-2 rounded-xl text-[11px] font-black transition-all border ${
+                          curSafeArea
+                            ? 'bg-white text-black border-white shadow'
+                            : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
+                        }`}
+                      >
+                        避让刘海 (防遮挡)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateSelected({ deviceSafeArea: false })}
+                        className={`py-1.5 px-2 rounded-xl text-[11px] font-black transition-all border ${
+                          !curSafeArea
+                            ? 'bg-white text-black border-white shadow'
+                            : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
+                        }`}
+                      >
+                        全屏贴顶 (穿透)
+                      </button>
+                    </div>
+
+                    {/* 安全区 / 衬底颜色：自动提取图片最相近背景色 + 候选色一键选 */}
+                    {(curSafeArea || selectedElement.objectFit === 'contain') && (
+                      <div className="space-y-2 pt-1.5 border-t border-white/[0.06]">
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSelected({
+                                deviceScreenBgMode: 'auto',
+                                deviceScreenBg: undefined,
+                              })
+                            }
+                            className={`flex-1 py-1.5 px-2.5 rounded-xl text-[10px] font-black transition-all flex items-center justify-between border ${
+                              curBgMode === 'auto'
+                                ? 'border-red-500/60 bg-red-500/15 text-white shadow-sm'
+                                : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white'
+                            }`}
+                          >
+                            <span className="flex items-center gap-1.5">
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white/30 shadow-inner shrink-0"
+                                style={{ backgroundColor: autoRecommendedBg }}
+                              />
+                              <span>自动匹配图片背景色</span>
+                            </span>
+                            <span className="font-mono text-[9px] opacity-75 uppercase">
+                              {autoRecommendedBg}
+                            </span>
+                          </button>
+
+                          <label
+                            className={`px-2 py-1 rounded-xl border flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                              curBgMode === 'custom'
+                                ? 'border-red-500/60 bg-red-500/15 text-white'
+                                : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white'
+                            }`}
+                            title="自定义安全区与屏幕衬底颜色"
+                          >
+                            <input
+                              type="color"
+                              value={activeScreenBg.startsWith('#') ? activeScreenBg : '#ffffff'}
+                              onChange={(e) =>
+                                updateSelected({
+                                  deviceScreenBgMode: 'custom',
+                                  deviceScreenBg: e.target.value,
+                                })
+                              }
+                              className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent"
+                            />
+                            <span className="text-[10px] font-bold">自选</span>
+                          </label>
                         </div>
+
+                        {/* 图片提取出的相近背景色候选（顶部衔接色 / 全图最大原色 / 柔和主色） */}
+                        {deviceBgInfo && deviceBgInfo.candidates.length > 0 && (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {deviceBgInfo.candidates.map((cand) => {
+                              const isCurrent =
+                                activeScreenBg.toLowerCase() === cand.hex.toLowerCase();
+                              return (
+                                <button
+                                  key={`${cand.label}-${cand.hex}`}
+                                  type="button"
+                                  onClick={() =>
+                                    updateSelected({
+                                      deviceScreenBgMode:
+                                        cand.hex === deviceBgInfo.recommended ? 'auto' : 'custom',
+                                      deviceScreenBg:
+                                        cand.hex === deviceBgInfo.recommended ? undefined : cand.hex,
+                                    })
+                                  }
+                                  className={`h-6 px-2 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 border ${
+                                    isCurrent
+                                      ? 'border-white/45 bg-white/15 text-white shadow-sm'
+                                      : 'border-white/[0.08] bg-white/[0.03] text-white/55 hover:text-white hover:bg-white/[0.07]'
+                                  }`}
+                                  title={`${cand.label} (${cand.hex})`}
+                                >
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
+                                    style={{ backgroundColor: cand.hex }}
+                                  />
+                                  <span>{cand.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 5B. 系统状态栏 / 菜单栏文案与图标 */}
+                {curModel !== 'mac-window' && (
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSelected({
+                            deviceShowStatusBar: !curShowStatusBar,
+                          })
+                        }
+                        className={`flex-1 py-1.5 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${
+                          curShowStatusBar
+                            ? 'border-white/30 bg-white/[0.08] text-white'
+                            : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                        }`}
+                      >
+                        <span>
+                          {curModel === 'macbook-pro' || curModel === 'studio-display'
+                            ? 'macOS 顶部菜单栏文字'
+                            : '状态栏时间与信号电池'}
+                        </span>
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            curShowStatusBar ? 'bg-emerald-400' : 'bg-white/20'
+                          }`}
+                        />
+                      </button>
+
+                      {curShowStatusBar && (
                         <input
                           type="text"
                           value={selectedElement.deviceTimeText ?? '9:41'}
-                          placeholder="时间 9:41"
+                          placeholder="9:41"
                           onChange={(e) => updateSelected({ deviceTimeText: e.target.value })}
-                          className="px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs font-mono text-center focus:outline-none"
+                          className="w-20 px-2 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs font-mono text-center focus:outline-none"
                         />
+                      )}
+                    </div>
+
+                    {curShowStatusBar && (
+                      <div className="grid grid-cols-3 gap-1 bg-white/[0.03] p-1 rounded-xl border border-white/[0.06]">
+                        {(
+                          [
+                            { id: 'auto', label: '自动对比色' },
+                            { id: 'dark', label: '深色字' },
+                            { id: 'light', label: '浅色字' },
+                          ] as const
+                        ).map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() =>
+                              updateSelected({
+                                deviceStatusTheme: t.id,
+                                deviceScreenBgMode: curBgMode,
+                              })
+                            }
+                            className={`py-1 rounded-lg text-[10px] font-bold transition-all ${
+                              curStatusTheme === t.id
+                                ? 'bg-white/20 text-white shadow-sm'
+                                : 'text-white/45 hover:text-white'
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -1396,24 +1581,33 @@ export const TemplateGallery: React.FC = () => {
                   </button>
                 </div>
 
-                {/* 屏幕衬底色（当 contain 完整模式或顶部留白栏时常用） */}
-                {(selectedElement.objectFit === 'contain' || curStatusMode === 'solid') && (
+                {/* macOS 窗口完整显示模式下的衬底颜色 */}
+                {curModel === 'mac-window' && selectedElement.objectFit === 'contain' && (
                   <div className="flex items-center justify-between gap-2 bg-white/[0.03] px-3 py-2 rounded-xl border border-white/[0.06]">
-                    <span className="text-[11px] font-bold text-white/70">屏幕衬底颜色</span>
+                    <span className="text-[11px] font-bold text-white/70">窗口衬底色</span>
                     <div className="flex items-center gap-2">
-                      {['#ffffff', '#f5f5f7', '#111827', '#000000'].map((c) => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => updateSelected({ deviceScreenBg: c })}
-                          className="w-5 h-5 rounded-full border border-white/25"
-                          style={{ backgroundColor: c }}
-                        />
-                      ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSelected({ deviceScreenBgMode: 'auto', deviceScreenBg: undefined })
+                        }
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                          curBgMode === 'auto'
+                            ? 'border-red-500/60 bg-red-500/15 text-white'
+                            : 'border-white/10 text-white/60'
+                        }`}
+                      >
+                        自动 ({autoRecommendedBg})
+                      </button>
                       <input
                         type="color"
-                        value={selectedElement.deviceScreenBg || '#ffffff'}
-                        onChange={(e) => updateSelected({ deviceScreenBg: e.target.value })}
+                        value={activeScreenBg.startsWith('#') ? activeScreenBg : '#ffffff'}
+                        onChange={(e) =>
+                          updateSelected({
+                            deviceScreenBgMode: 'custom',
+                            deviceScreenBg: e.target.value,
+                          })
+                        }
                         className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
                       />
                     </div>

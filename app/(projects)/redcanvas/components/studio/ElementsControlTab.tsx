@@ -1106,7 +1106,7 @@ export const ElementPropertyPanel: React.FC = () => {
 
       {/* 设备样机快捷换图（右侧属性栏即刻上传截图，更多机型/材质/状态栏在左侧控件面板） */}
       {selected.type === 'device' && (
-        <Section title="屏幕画面快捷替换">
+        <Section title="屏幕画面 & 刘海避让">
           <ImagePickerField
             value={selected.imageUrl || ''}
             placeholder="留空展示示例界面，或粘贴图片 URL"
@@ -1115,6 +1115,48 @@ export const ElementPropertyPanel: React.FC = () => {
               if (autoColorEnabled) autoExtractColors(url);
             }}
           />
+          {selected.deviceModel !== 'mac-window' && (
+            <div className="pt-2 border-t border-white/[0.06] space-y-2">
+              <SegmentField
+                label="刘海防遮挡（顶部安全区）"
+                value={selected.deviceSafeArea !== false ? 'safe' : 'bleed'}
+                options={[
+                  { value: 'safe', label: '避让刘海(自动补底色)' },
+                  { value: 'bleed', label: '全屏贴顶(穿透)' },
+                ]}
+                onChange={(v) => update({ deviceSafeArea: v === 'safe' })}
+              />
+              {selected.deviceSafeArea !== false && (
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update({ deviceScreenBgMode: 'auto', deviceScreenBg: undefined })
+                    }
+                    className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition-colors ${
+                      (selected.deviceScreenBgMode || 'auto') === 'auto'
+                        ? 'bg-red-500/15 border-red-500/50 text-red-300'
+                        : 'bg-white/[0.04] border-white/[0.08] text-white/60 hover:text-white'
+                    }`}
+                  >
+                    自动匹配图片最相近背景色
+                  </button>
+                  <input
+                    type="color"
+                    value={selected.deviceScreenBg || '#f4f4f6'}
+                    onChange={(e) =>
+                      update({
+                        deviceScreenBgMode: 'custom',
+                        deviceScreenBg: e.target.value,
+                      })
+                    }
+                    title="手动指定顶部安全区底色"
+                    className="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent shrink-0"
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </Section>
       )}
 
