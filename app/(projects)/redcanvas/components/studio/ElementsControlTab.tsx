@@ -43,6 +43,9 @@ import {
 } from '../../lib/elementBounds';
 import { TextureControlSection } from './TextureControlSection';
 import { BackgroundStyleFields } from './BackgroundStyleFields';
+import { CollageWidgetControls } from './CollageWidgetControls';
+import { ArtCardWidgetControls } from './ArtCardWidgetControls';
+import { DeviceStandaloneControls } from './DeviceStandaloneControls';
 
 type ShadowOption = { value: 0 | 1 | 2 | 3 | 4; label: string };
 const SHADOW_OPTIONS: ShadowOption[] = [
@@ -309,10 +312,9 @@ export const ElementsControlTab: React.FC = () => {
         )}
       </div>
 
-      {/* ====================== 选中元素内嵌属性面板 ====================== */}
-      {/* 无论桌面端还是移动端抽屉，均支持在此就地展开编辑，操作立竿见影 */}
+      {/* ====================== 选中元素内嵌属性面板（仅移动端保留；桌面端统一收口在右侧属性栏） ====================== */}
       {selected ? (
-        <div className="pt-4 border-t border-white/[0.08] space-y-3">
+        <div className="lg:hidden pt-4 border-t border-white/[0.08] space-y-3">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
@@ -333,7 +335,7 @@ export const ElementsControlTab: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="pt-3 border-t border-white/[0.06] text-center py-4 px-3 bg-white/[0.02] rounded-2xl border border-white/[0.04]">
+        <div className="lg:hidden pt-3 border-t border-white/[0.06] text-center py-4 px-3 bg-white/[0.02] rounded-2xl border border-white/[0.04]">
           <p className="text-xs text-white/40 font-medium">
             点击上方图层或画布元素，即可在此就地展开调整属性
           </p>
@@ -1198,88 +1200,243 @@ export const ElementPropertyPanel: React.FC = () => {
         </>
       )}
 
-      {/* 设备样机快捷换图（右侧属性栏即刻上传截图，更多机型/材质/状态栏在左侧控件面板） */}
-      {selected.type === 'device' && (
-        <Section title="屏幕画面 & 刘海避让">
-          <ImagePickerField
-            value={selected.imageUrl || ''}
-            placeholder="留空展示示例界面，或粘贴图片 URL"
-            onChange={(v) => update({ imageUrl: v })}
-            onFileLoaded={(url) => {
-              if (autoColorEnabled) autoExtractColors(url);
-            }}
-          />
-          {selected.deviceModel !== 'mac-window' && (
-            <div className="pt-2 border-t border-white/[0.06] space-y-2">
-              <SegmentField
-                label="刘海防遮挡（顶部安全区）"
-                value={selected.deviceSafeArea !== false ? 'safe' : 'bleed'}
-                options={[
-                  { value: 'safe', label: '避让刘海(自动补底色)' },
-                  { value: 'bleed', label: '全屏贴顶(穿透)' },
-                ]}
-                onChange={(v) => update({ deviceSafeArea: v === 'safe' })}
-              />
-              {selected.deviceSafeArea !== false && (
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      update({ deviceScreenBgMode: 'auto', deviceScreenBg: undefined })
-                    }
-                    className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition-colors ${(selected.deviceScreenBgMode || 'auto') === 'auto'
-                      ? 'bg-red-500/15 border-red-500/50 text-red-300'
-                      : 'bg-white/[0.04] border-white/[0.08] text-white/60 hover:text-white'
-                      }`}
-                  >
-                    自动匹配图片最相近背景色
-                  </button>
-                  <input
-                    type="color"
-                    value={selected.deviceScreenBg || '#f4f4f6'}
-                    onChange={(e) =>
-                      update({
-                        deviceScreenBgMode: 'custom',
-                        deviceScreenBg: e.target.value,
-                      })
-                    }
-                    title="手动指定顶部安全区底色"
-                    className="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent shrink-0"
-                  />
-                </div>
-              )}
-            </div>
-          )}
+      {/* ===== 复合控件专属属性（桌面端右侧栏与移动端属性抽屉均可直接编辑，不再跳转） ===== */}
+      {selected.type === 'collage' && (
+        <Section title="拼图控件属性">
+          <CollageWidgetControls element={selected} onChange={update} />
         </Section>
       )}
 
-      {/* 复合控件提示（时间戳 / 主副标题 / 便签 / 层叠相卡 / 设备样机 / 拼图 / 艺术卡片） */}
-      {(selected.type === 'timestamp' ||
-        selected.type === 'headline' ||
-        selected.type === 'memo' ||
-        selected.type === 'stack' ||
-        selected.type === 'device' ||
-        selected.type === 'collage' ||
-        selected.type === 'artcard') && (
-        <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-center space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto text-red-400">
-            <Component className="w-5 h-5" />
+      {selected.type === 'artcard' && (
+        <Section title="收藏卡片属性">
+          <ArtCardWidgetControls element={selected} onChange={update} />
+        </Section>
+      )}
+
+      {selected.type === 'device' && (
+        <Section title="设备样机属性">
+          <DeviceStandaloneControls
+            element={selected}
+            themeGradient={{
+              start:
+                useStudioStore.getState().extractedColors?.gradientStart ||
+                bgElement?.gradientStart ||
+                '#fed7aa',
+              end:
+                useStudioStore.getState().extractedColors?.gradientEnd ||
+                bgElement?.gradientEnd ||
+                '#fda4af',
+            }}
+            onChange={update}
+          />
+        </Section>
+      )}
+
+      {selected.type === 'timestamp' && (
+        <Section title="时间戳属性">
+          <TextField
+            label="日期（YYYY-MM-DD）"
+            value={selected.content || ''}
+            placeholder="2026-12-23"
+            onChange={(v) => update({ content: v })}
+          />
+          <TextField
+            label="辅助标语 / 编号"
+            value={selected.subText || ''}
+            placeholder="REC · DAILY"
+            onChange={(v) => update({ subText: v })}
+          />
+          <SelectField
+            label="排版风格"
+            value={selected.timestampStyle || 'magazine'}
+            options={[
+              { value: 'magazine', label: '经典杂志风' },
+              { value: 'checkin', label: '小红书打卡风' },
+              { value: 'polaroid', label: '拍立得胶片风' },
+              { value: 'minimal', label: '极简数字风' },
+              { value: 'stamp', label: '复古印章风' },
+            ]}
+            onChange={(v) => update({ timestampStyle: v as PlogElement['timestampStyle'] })}
+          />
+          <div className="grid grid-cols-2 gap-2 mt-1">
+            <CheckboxField
+              label="显示年份"
+              checked={selected.showYear !== false}
+              onChange={(v) => update({ showYear: v })}
+            />
+            <CheckboxField
+              label="显示星期"
+              checked={selected.showWeekday !== false}
+              onChange={(v) => update({ showWeekday: v })}
+            />
           </div>
+          <ColorField
+            label="文字颜色"
+            value={selected.color || '#111827'}
+            onChange={(v) => update({ color: v })}
+          />
+          <ColorField
+            label="强调色"
+            value={selected.accentColor || '#ff2442'}
+            onChange={(v) => update({ accentColor: v })}
+          />
+          <NumberField
+            label="字号(px)"
+            value={selected.fontSize ?? 14}
+            min={8} max={64} step={1}
+            onChange={(v) => update({ fontSize: v })}
+          />
+        </Section>
+      )}
+
+      {selected.type === 'headline' && (
+        <Section title="主副标题属性">
           <div>
-            <p className="text-xs font-black text-white">当前选中为复合控件</p>
-            <p className="text-[11px] text-white/40 mt-1">
-              控件不可拆分且整体拖拽，请前往「控件」面板配置其字段组
-            </p>
+            <FieldLabel>主标题</FieldLabel>
+            <textarea
+              rows={2}
+              value={selected.content || ''}
+              onChange={(e) => update({ content: e.target.value })}
+              className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white/85 text-xs focus:outline-none focus:border-white/20 resize-y"
+            />
           </div>
+          <TextField
+            label="副标题"
+            value={selected.subtitle || ''}
+            placeholder="补充一句描述"
+            onChange={(v) => update({ subtitle: v })}
+          />
+          <CheckboxField
+            label="显示装饰短线"
+            checked={selected.showLine !== false}
+            onChange={(v) => update({ showLine: v })}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField
+              label="主标题字号(px)"
+              value={selected.fontSize ?? 26}
+              min={12} max={96} step={1}
+              onChange={(v) => update({ fontSize: v })}
+            />
+            <SegmentField
+              label="对齐"
+              value={selected.textAlign ?? 'left'}
+              options={[
+                { value: 'left', label: <AlignLeft className="w-3.5 h-3.5" /> },
+                { value: 'center', label: <AlignCenter className="w-3.5 h-3.5" /> },
+                { value: 'right', label: <AlignRight className="w-3.5 h-3.5" /> },
+              ]}
+              onChange={(v) => update({ textAlign: v as PlogElement['textAlign'] })}
+            />
+          </div>
+          <ColorField
+            label="主标题颜色"
+            value={selected.titleColor || selected.color || '#111827'}
+            onChange={(v) => update({ titleColor: v })}
+          />
+          <ColorField
+            label="副标题颜色"
+            value={selected.subtitleColor || selected.color || '#44403C'}
+            onChange={(v) => update({ subtitleColor: v })}
+          />
+          <ColorField
+            label="强调短线颜色"
+            value={selected.accentColor || '#ff2442'}
+            onChange={(v) => update({ accentColor: v })}
+          />
+        </Section>
+      )}
+
+      {selected.type === 'memo' && (
+        <Section title="灵感便签属性">
+          <TextField
+            label="顶部徽章文案"
+            value={selected.badgeText || ''}
+            placeholder="NOTE"
+            onChange={(v) => update({ badgeText: v })}
+          />
+          <div>
+            <FieldLabel>便签正文</FieldLabel>
+            <textarea
+              rows={3}
+              value={selected.content || ''}
+              onChange={(e) => update({ content: e.target.value })}
+              className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white/85 text-xs focus:outline-none focus:border-white/20 resize-y"
+            />
+          </div>
+          <ColorField
+            label="文字颜色"
+            value={selected.color || '#18181b'}
+            onChange={(v) => update({ color: v })}
+          />
+          <ColorField
+            label="卡片背景"
+            value={selected.bgColor || '#ffffff'}
+            onChange={(v) => update({ bgColor: v })}
+          />
+          <ColorField
+            label="徽章背景"
+            value={selected.badgeBg || '#18181b'}
+            onChange={(v) => update({ badgeBg: v })}
+          />
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <NumberField
+              label="字号(px)"
+              value={selected.fontSize ?? 13}
+              min={8} max={36} step={1}
+              onChange={(v) => update({ fontSize: v })}
+            />
+            <SegmentField
+              label="阴影"
+              value={(selected.shadowLevel ?? 2) as 0 | 1 | 2 | 3 | 4}
+              options={SHADOW_OPTIONS}
+              onChange={(v) => update({ shadowLevel: v })}
+            />
+          </div>
+        </Section>
+      )}
+
+      {selected.type === 'stack' && (
+        <Section title="层叠相卡属性">
+          <SelectField
+            label="堆叠方式"
+            value={selected.stackStyle || 'fan'}
+            options={[
+              { value: 'fan', label: '扇形微斜' },
+              { value: 'cascade', label: '阶梯斜叠' },
+              { value: 'polaroid', label: '拍立得散落' },
+              { value: 'minimal', label: '极简纵深' },
+            ]}
+            onChange={(v) => update({ stackStyle: v as PlogElement['stackStyle'] })}
+          />
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <NumberField
+              label="旋转幅度°"
+              value={selected.stackRotation ?? 8}
+              min={0} max={25} step={1}
+              onChange={(v) => update({ stackRotation: v })}
+            />
+            <NumberField
+              label="错开间距(px)"
+              value={selected.stackOffset ?? 14}
+              min={0} max={40} step={1}
+              onChange={(v) => update({ stackOffset: v })}
+            />
+          </div>
+          <CheckboxField
+            label="显示张数角标"
+            checked={selected.showCountBadge !== false}
+            onChange={(v) => update({ showCountBadge: v })}
+          />
           <button
             type="button"
             onClick={() => setActiveTab('templates')}
-            className="px-4 py-2 rounded-xl bg-white text-black font-black text-xs hover:bg-white/90 transition-all shadow-md inline-flex items-center gap-1.5"
+            className="w-full py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] text-white/80 font-bold text-xs inline-flex items-center justify-center gap-1.5"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>进入控件字段组配置</span>
+            <span>管理叠放图片与高级样式</span>
           </button>
-        </div>
+        </Section>
       )}
 
       {/* 装饰类原子元素：badge / sticker / annotation / tag */}

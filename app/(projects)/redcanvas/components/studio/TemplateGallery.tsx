@@ -110,15 +110,8 @@ export const TemplateGallery: React.FC = () => {
       cancelled = true;
     };
   }, [deviceImageUrl]);
-  const isWidgetSelected =
-    selectedElement &&
-    (selectedElement.type === 'timestamp' ||
-      selectedElement.type === 'headline' ||
-      selectedElement.type === 'memo' ||
-      selectedElement.type === 'stack' ||
-      selectedElement.type === 'device' ||
-      selectedElement.type === 'collage' ||
-      selectedElement.type === 'artcard');
+  // 控件与元素属性统一收口到右侧属性面板（移动端为底部编辑抽屉），左侧「控件」面板始终保持为控件库列表
+  const isWidgetSelected = false;
 
   const filteredWidgets =
     selectedCategory === 'all'
