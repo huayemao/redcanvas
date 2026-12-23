@@ -2,7 +2,10 @@
 
 import React, { useRef } from 'react';
 import { DeviceFinish, DeviceModel, PlogElement } from '../../types';
-import { DEVICE_FINISH_PALETTES } from '../plog/DeviceWidgetBlock';
+import {
+  DEVICE_FINISH_PALETTES,
+  DEVICE_SAMPLE_SCREENSHOTS,
+} from '../plog/DeviceWidgetBlock';
 import { BackgroundStyleFields } from './BackgroundStyleFields';
 import { Upload } from 'lucide-react';
 
@@ -40,7 +43,7 @@ export const DeviceStandaloneControls: React.FC<DeviceStandaloneControlsProps> =
   const curModel: DeviceModel = element.deviceModel || 'iphone-pro';
   const curFinish: DeviceFinish = element.deviceFinish || 'space-black';
   const curOrientation = element.deviceOrientation || 'portrait';
-  const curFit = element.objectFit || 'contain';
+  const curFit = element.objectFit || 'fill';
   const supportsOrientation = curModel === 'iphone-pro' || curModel === 'ipad-pro';
   const supportsNotch = curModel === 'iphone-pro' || curModel === 'macbook-pro' || curModel === 'mac-window';
   const supportsHomeBar = curModel === 'iphone-pro' || curModel === 'ipad-pro';
@@ -115,6 +118,30 @@ export const DeviceStandaloneControls: React.FC<DeviceStandaloneControlsProps> =
               清空
             </button>
           )}
+        </div>
+        {/* 内置示例截图快捷切换（自动适配移动端/桌面端） */}
+        <div className="grid grid-cols-3 gap-1">
+          {(['示例 · 首页', '示例 · 配置', '示例 · 庆祝'] as const).map((label, idx) => {
+            const url =
+              curModel === 'iphone-pro'
+                ? DEVICE_SAMPLE_SCREENSHOTS.mobile[idx]
+                : DEVICE_SAMPLE_SCREENSHOTS.desktop[idx];
+            const active = element.imageUrl === url;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => onChange({ imageUrl: url })}
+                className={`py-1 rounded-lg text-[10px] font-bold border transition-all ${
+                  active
+                    ? 'border-red-500 bg-red-500/15 text-white'
+                    : 'border-white/[0.08] bg-white/[0.03] text-white/55 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

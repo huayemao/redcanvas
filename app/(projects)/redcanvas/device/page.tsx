@@ -2,7 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { DeviceModel, PlogElement } from '../types';
-import { DeviceWidgetBlock } from '../components/plog/DeviceWidgetBlock';
+import {
+  DEVICE_SAMPLE_SCREENSHOTS,
+  DeviceWidgetBlock,
+  getDefaultDeviceSampleUrl,
+} from '../components/plog/DeviceWidgetBlock';
 import {
   DEVICE_MODEL_OPTIONS,
   DeviceStandaloneControls,
@@ -31,10 +35,10 @@ const INITIAL_DEVICE: PlogElement = {
   deviceShowHomeBar: true,
   deviceShowGlare: false,
   deviceTimeText: '9:41',
-  deviceWindowUrl: 'redcanvas.app',
+  deviceWindowUrl: 'birthday-cake.online',
   deviceWindowAspect: '16:10',
-  imageUrl: '/screenshot.png',
-  objectFit: 'contain',
+  imageUrl: getDefaultDeviceSampleUrl('iphone-pro', 0),
+  objectFit: 'fill',
   shadowLevel: 3,
 };
 
@@ -50,8 +54,8 @@ export default function DeviceSubAppPage() {
   const [frame, setFrame] = useState<StandaloneFrameConfig>({
     bgType: 'gradient',
     bgColor: '#f5f4f0',
-    gradientStart: '#e2e8f0',
-    gradientEnd: '#cbd5e1',
+    gradientStart: '#fed7aa',
+    gradientEnd: '#fda4af',
     framePadding: 44,
     frameRadius: 24,
     cardWidth: 280,
@@ -66,6 +70,7 @@ export default function DeviceSubAppPage() {
         ...prev,
         deviceModel: model,
         deviceOrientation: 'portrait',
+        imageUrl: getDefaultDeviceSampleUrl(model, 0),
       }));
       setFrame((prev) => ({
         ...prev,
@@ -101,6 +106,21 @@ export default function DeviceSubAppPage() {
   const handleUpdate = (partial: Partial<PlogElement>) => {
     setElement((prev) => {
       const next = { ...prev, ...partial };
+      // 切换机型时，如果当前图片仍是内置示例图，则自动在移动端/桌面端示例图间切换
+      if (partial.deviceModel && partial.imageUrl === undefined) {
+        const allSamples: readonly string[] = [
+          ...DEVICE_SAMPLE_SCREENSHOTS.mobile,
+          ...DEVICE_SAMPLE_SCREENSHOTS.desktop,
+        ];
+        if (!prev.imageUrl || allSamples.includes(prev.imageUrl)) {
+          const curIdx = Math.max(
+            0,
+            DEVICE_SAMPLE_SCREENSHOTS.mobile.indexOf(prev.imageUrl as never),
+            DEVICE_SAMPLE_SCREENSHOTS.desktop.indexOf(prev.imageUrl as never)
+          );
+          next.imageUrl = getDefaultDeviceSampleUrl(partial.deviceModel, curIdx);
+        }
+      }
       if (partial.deviceModel !== undefined || partial.deviceOrientation !== undefined) {
         setFrame((f) => ({
           ...f,
@@ -117,7 +137,7 @@ export default function DeviceSubAppPage() {
   const themeGradient =
     frame.bgType === 'gradient'
       ? { start: frame.gradientStart, end: frame.gradientEnd }
-      : { start: frame.bgColor || '#cbd5e1', end: frame.gradientEnd || '#94a3b8' };
+      : { start: frame.bgColor || '#fed7aa', end: frame.gradientEnd || '#fda4af' };
 
   return (
     <WidgetStandaloneShell

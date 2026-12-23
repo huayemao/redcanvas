@@ -1566,7 +1566,7 @@ export const TemplateGallery: React.FC = () => {
                           { id: 'fill', label: '拉伸' },
                         ] as const
                       ).map((mode) => {
-                        const active = (selectedElement.objectFit || 'contain') === mode.id;
+                        const active = (selectedElement.objectFit || 'fill') === mode.id;
                         return (
                           <button
                             key={mode.id}
@@ -1587,7 +1587,7 @@ export const TemplateGallery: React.FC = () => {
                 </div>
 
                 {/* 屏幕壁纸层配置（完整显示 contain 模式下填充截图周围留白） */}
-                {(selectedElement.objectFit || 'contain') === 'contain' && (() => {
+                {(selectedElement.objectFit || 'fill') === 'contain' && (() => {
                   const wpMode = selectedElement.deviceWallpaperMode || 'theme';
                   const storeState = useStudioStore.getState();
                   const bgEl = storeState.floatingElements.find((e) => e.type === 'background');

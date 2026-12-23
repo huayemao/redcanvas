@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { CollageWidgetBlock } from '../components/plog/CollageWidgetBlock';
 import { ArtCardWidgetBlock, ART_CARD_PRESETS } from '../components/plog/ArtCardWidgetBlock';
-import { DeviceWidgetBlock } from '../components/plog/DeviceWidgetBlock';
+import { DeviceWidgetBlock, getDefaultDeviceSampleUrl } from '../components/plog/DeviceWidgetBlock';
 import type { ArtCardStyleId, CollageLayoutId, DeviceModel, PlogElement } from '../types';
 
 type StoreCategory = 'all' | 'device' | 'card' | 'collage';
@@ -40,7 +40,7 @@ interface StoreShelfSection {
   items: StoreTemplateItem[];
 }
 
-function makeDeviceElement(model: DeviceModel): PlogElement {
+function makeDeviceElement(model: DeviceModel, sampleIdx = 0): PlogElement {
   return {
     id: `store-device-${model}`,
     type: 'device',
@@ -59,10 +59,10 @@ function makeDeviceElement(model: DeviceModel): PlogElement {
     deviceShowHomeBar: model === 'iphone-pro',
     deviceShowGlare: false,
     deviceTimeText: '9:41',
-    deviceWindowUrl: 'redcanvas.app',
+    deviceWindowUrl: 'birthday-cake.online',
     deviceWindowAspect: '16:10',
-    imageUrl: '/screenshot.png',
-    objectFit: 'contain',
+    imageUrl: getDefaultDeviceSampleUrl(model, sampleIdx),
+    objectFit: 'fill',
     shadowLevel: 2,
   };
 }
@@ -152,7 +152,7 @@ const SHELVES: StoreShelfSection[] = [
     title: '设备样机',
     subtitle: '手机、笔记本、平板与桌面窗口套壳，支持完整显示壁纸与自定义边框',
     href: '/device',
-    items: DEVICE_ITEMS.map((item) => ({
+    items: DEVICE_ITEMS.map((item, idx) => ({
       id: `device-${item.model}`,
       title: item.title,
       subtitle: item.subtitle,
@@ -162,8 +162,8 @@ const SHELVES: StoreShelfSection[] = [
       renderPreview: () => (
         <div className={`${item.previewWidth} mx-auto`}>
           <DeviceWidgetBlock
-            element={makeDeviceElement(item.model)}
-            themeGradient={{ start: '#e2e8f0', end: '#cbd5e1' }}
+            element={makeDeviceElement(item.model, idx)}
+            themeGradient={{ start: '#fed7aa', end: '#fda4af' }}
           />
         </div>
       ),

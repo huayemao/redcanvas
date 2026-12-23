@@ -3,6 +3,7 @@
 import React from 'react';
 import { PlogElement } from '../../types';
 import { StudioThemeColors } from '../../store/useStudioStore';
+import { getDefaultDeviceSampleUrl } from '../plog/DeviceWidgetBlock';
 
 export type WidgetCategory = 'all' | 'device' | 'collage' | 'artcard' | 'stack' | 'timestamp' | 'typography' | 'card';
 
@@ -92,8 +93,8 @@ export const STUDIO_WIDGETS: StudioWidgetPreset[] = [
         deviceShowHomeBar: true,
         deviceShowGlare: false,
         deviceTimeText: '9:41',
-        imageUrl: '',
-        objectFit: 'contain',
+        imageUrl: getDefaultDeviceSampleUrl('iphone-pro', 0),
+        objectFit: 'fill',
         widthPct: 46,
         x: 27,
         y: 10,
@@ -148,8 +149,8 @@ export const STUDIO_WIDGETS: StudioWidgetPreset[] = [
         deviceStatusTheme: 'auto',
         deviceShowGlare: false,
         deviceTimeText: '9:41',
-        imageUrl: '/screenshot.png',
-        objectFit: 'contain',
+        imageUrl: getDefaultDeviceSampleUrl('macbook-pro', 0),
+        objectFit: 'fill',
         widthPct: 84,
         x: 8,
         y: 22,
@@ -201,8 +202,8 @@ export const STUDIO_WIDGETS: StudioWidgetPreset[] = [
         deviceShowHomeBar: true,
         deviceShowGlare: false,
         deviceTimeText: '9:41',
-        imageUrl: '',
-        objectFit: 'contain',
+        imageUrl: getDefaultDeviceSampleUrl('ipad-pro', 1),
+        objectFit: 'fill',
         widthPct: 58,
         x: 21,
         y: 14,
@@ -251,8 +252,8 @@ export const STUDIO_WIDGETS: StudioWidgetPreset[] = [
         deviceStatusTheme: 'auto',
         deviceShowGlare: false,
         deviceTimeText: '9:41',
-        imageUrl: '/screenshot.png',
-        objectFit: 'contain',
+        imageUrl: getDefaultDeviceSampleUrl('studio-display', 2),
+        objectFit: 'fill',
         widthPct: 82,
         x: 9,
         y: 18,
@@ -297,12 +298,12 @@ export const STUDIO_WIDGETS: StudioWidgetPreset[] = [
         deviceModel: 'mac-window',
         deviceFinish: 'white-silver',
         deviceShowNotch: true,
-        deviceWindowUrl: 'redcanvas.app',
+        deviceWindowUrl: 'birthday-cake.online',
         deviceWindowAspect: '16:10',
         deviceScreenBgMode: 'auto',
         deviceShowGlare: false,
-        imageUrl: '/screenshot.png',
-        objectFit: 'contain',
+        imageUrl: getDefaultDeviceSampleUrl('mac-window', 0),
+        objectFit: 'fill',
         widthPct: 80,
         x: 10,
         y: 20,

@@ -125,6 +125,25 @@ const DEVICE_DROP_SHADOWS: Record<number, string> = {
   4: '0 46px 100px -18px rgba(0,0,0,0.46), 0 20px 44px -10px rgba(0,0,0,0.24), 0 4px 10px rgba(0,0,0,0.14)',
 };
 
+export const DEVICE_SAMPLE_SCREENSHOTS = {
+  mobile: [
+    'https://www.birthday-cake.online/screenshots/zh/mobile/home.jpg',
+    'https://www.birthday-cake.online/screenshots/zh/mobile/configure.jpg',
+    'https://www.birthday-cake.online/screenshots/zh/mobile/celebrate.jpg',
+  ],
+  desktop: [
+    'https://www.birthday-cake.online/screenshots/zh/desktop/home.jpg',
+    'https://www.birthday-cake.online/screenshots/zh/desktop/configure.jpg',
+    'https://www.birthday-cake.online/screenshots/zh/desktop/celebrate.jpg',
+  ],
+} as const;
+
+export function getDefaultDeviceSampleUrl(model: DeviceModel, index = 0): string {
+  const list =
+    model === 'iphone-pro' ? DEVICE_SAMPLE_SCREENSHOTS.mobile : DEVICE_SAMPLE_SCREENSHOTS.desktop;
+  return list[index % list.length];
+}
+
 function isRemoteUrl(url?: string | null): boolean {
   return typeof url === 'string' && /^https?:\/\//i.test(url);
 }
@@ -381,7 +400,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
   const showHomeBar = element.deviceShowHomeBar ?? false;
   const showGlare = element.deviceShowGlare ?? false;
   const shadowLevel = themeStyle === 'flat' ? 0 : (element.shadowLevel ?? 3);
-  const objectFit = element.objectFit || 'contain';
+  const objectFit = element.objectFit || 'fill';
   const showWallpaper = objectFit === 'contain';
   const timeText = element.deviceTimeText || '9:41';
 
@@ -392,12 +411,12 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
   const wallpaperBgColor = element.deviceWallpaperColor || themeGradient?.start || '#1e293b';
   const wallpaperGradStart =
     wallpaperMode === 'theme'
-      ? themeGradient?.start || '#cbd5e1'
-      : element.deviceWallpaperGradientStart || themeGradient?.start || '#cbd5e1';
+      ? themeGradient?.start || '#fed7aa'
+      : element.deviceWallpaperGradientStart || themeGradient?.start || '#fed7aa';
   const wallpaperGradEnd =
     wallpaperMode === 'theme'
-      ? themeGradient?.end || '#94a3b8'
-      : element.deviceWallpaperGradientEnd || themeGradient?.end || '#94a3b8';
+      ? themeGradient?.end || '#fda4af'
+      : element.deviceWallpaperGradientEnd || themeGradient?.end || '#fda4af';
   const wallpaperBlurSrc = element.deviceWallpaperImageUrl || element.imageUrl || '';
 
   const { style: wallpaperStyle, effectiveBgColor: wallpaperEffBg } = resolveCanvasBackground({

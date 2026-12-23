@@ -28,8 +28,8 @@ const HERO_IPHONE: PlogElement = {
   deviceShowHomeBar: true,
   deviceShowGlare: false,
   deviceTimeText: '9:41',
-  imageUrl: '/screenshot.png',
-  objectFit: 'contain',
+  imageUrl: 'https://www.birthday-cake.online/screenshots/zh/mobile/home.jpg',
+  objectFit: 'fill',
   shadowLevel: 2,
 };
 
@@ -48,8 +48,8 @@ const HERO_MACBOOK: PlogElement = {
   deviceShowStatusBar: false,
   deviceScreenBgMode: 'auto',
   deviceStatusTheme: 'auto',
-  imageUrl: '/screenshot.png',
-  objectFit: 'contain',
+  imageUrl: 'https://www.birthday-cake.online/screenshots/zh/desktop/home.jpg',
+  objectFit: 'fill',
   shadowLevel: 2,
 };
 
@@ -103,7 +103,7 @@ const TOOL_CARDS = [
       <div className="w-[230px] mx-auto">
         <DeviceWidgetBlock
           element={HERO_MACBOOK}
-          themeGradient={{ start: '#e2e8f0', end: '#cbd5e1' }}
+          themeGradient={{ start: '#fed7aa', end: '#fda4af' }}
         />
       </div>
     ),
@@ -217,7 +217,7 @@ export default function HomePage() {
                   <div className="w-[125px]">
                     <DeviceWidgetBlock
                       element={HERO_IPHONE}
-                      themeGradient={{ start: '#e2e8f0', end: '#cbd5e1' }}
+                      themeGradient={{ start: '#fed7aa', end: '#fda4af' }}
                     />
                   </div>
                 </div>
