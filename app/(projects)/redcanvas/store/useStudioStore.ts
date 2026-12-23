@@ -8,6 +8,7 @@ import {
   PlogImage,
 } from '../types';
 import { getEffectiveExportName } from '../lib/namingUtils';
+import { MAX_ELEMENT_SIZE_PCT } from '../lib/elementBounds';
 import { extractDominantColors, extractPaletteCandidates, buildPaletteStyled, PALETTE_STYLES, PaletteCandidate } from '../lib/colorExtractor';
 import { sanitizeSnapshotForExport } from '../lib/configPack';
 
@@ -969,13 +970,14 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       const ratio = el.aspectRatio;
       if (ratio && ratio > 0) {
         if ('widthPct' in patch && patch.widthPct !== undefined) {
-          const minW = 5; // 主最小边：宽度 ≥ 5%
-          let w = Math.max(minW, patch.widthPct);
+          const minW = 5; // 主最小边：宽度 ≥ 5%，上限允许一定范围溢出
+          let w = Math.min(MAX_ELEMENT_SIZE_PCT, Math.max(minW, patch.widthPct));
           patch.widthPct = w;
           patch.heightPct = Number((w / ratio).toFixed(3));
         } else if ('heightPct' in patch && patch.heightPct !== undefined) {
           const minH = 5 / (ratio || 1); // 高度下限 = 宽度5% 对应的高度，不破坏比例
-          let h = Math.max(minH, patch.heightPct);
+          const maxH = MAX_ELEMENT_SIZE_PCT / (ratio || 1);
+          let h = Math.min(maxH, Math.max(minH, patch.heightPct));
           patch.heightPct = h;
           patch.widthPct = Number((h * ratio).toFixed(3));
         }

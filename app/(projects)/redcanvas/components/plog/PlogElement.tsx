@@ -8,6 +8,7 @@ import {
 } from '../../types';
 import { usePlogStore } from '../../store/usePlogStore';
 import { parseRgbColor, getColorLuminance } from '../../lib/svgRecolor';
+import { clampPositionWithSize } from '../../lib/elementBounds';
 import { TimestampBlock } from './TimestampBlock';
 import { HeadlineWidgetBlock } from './HeadlineWidgetBlock';
 import { MemoWidgetBlock } from './MemoWidgetBlock';
@@ -97,6 +98,11 @@ export const PlogElement: React.FC<PlogElementProps> = ({
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
   const dragStartRectRef = useRef<DOMRect | null>(null);
+  const elementRef = useRef<HTMLDivElement | null>(null);
+  const [toolbarOffset, setToolbarOffset] = useState<{ left: number; top: number }>({
+    left: 4,
+    top: 4,
+  });
 
   // 当 store 中的 element.x / element.y 更新时，在 layout 时同步重置 motion value 为 0
   // 确保 DOM left/top 更新与 transform x/y 清零在同一帧完成，杜绝一帧闪烁/弹跳
@@ -104,6 +110,49 @@ export const PlogElement: React.FC<PlogElementProps> = ({
     dragX.set(0);
     dragY.set(0);
   }, [element.x, element.y, dragX, dragY]);
+
+  // 元素向左/上溢出画布时，动态内缩选中操作条位置，确保抓手与删除按钮始终在画布可见区域内
+  useLayoutEffect(() => {
+    if (!isSelected) return;
+    const container = containerRef.current;
+    const node = elementRef.current;
+    if (!container || !node || element.rotation) {
+      setToolbarOffset((prev) => (prev.left === 4 && prev.top === 4 ? prev : { left: 4, top: 4 }));
+      return;
+    }
+    const baseW = container.offsetWidth;
+    const baseH = container.offsetHeight;
+    const elW = node.offsetWidth;
+    const elH = node.offsetHeight;
+    if (baseW <= 0 || baseH <= 0 || elW <= 0 || elH <= 0) return;
+
+    const scale = Math.max(0.1, element.scale || 1);
+    const visualLeft = (element.x / 100) * baseW + (elW * (1 - scale)) / 2;
+    const visualTop = (element.y / 100) * baseH + (elH * (1 - scale)) / 2;
+
+    const nextLeft =
+      visualLeft < 0
+        ? Math.max(4, Math.min(Math.max(4, elW - 72), Math.round((-visualLeft) / scale + 4)))
+        : 4;
+    const nextTop =
+      visualTop < 0
+        ? Math.max(4, Math.min(Math.max(4, elH - 28), Math.round((-visualTop) / scale + 4)))
+        : 4;
+
+    setToolbarOffset((prev) =>
+      prev.left === nextLeft && prev.top === nextTop ? prev : { left: nextLeft, top: nextTop }
+    );
+  }, [
+    isSelected,
+    containerRef,
+    element.x,
+    element.y,
+    element.widthPct,
+    element.heightPct,
+    element.scale,
+    element.rotation,
+    element.content,
+  ]);
 
   // 移动端检测：移动端仅允许通过抓手（ElementToolbar 里的 Move 图标）拖动，避免误触。
   // 桌面端保持"抓任意位置即可拖动"的体验。lg 断点（1024px）与项目其它 lg:hidden 对齐。
@@ -142,9 +191,27 @@ export const PlogElement: React.FC<PlogElementProps> = ({
 
     // 只有真的位移了才更新（避免无意义 set 触发重渲染/持久化）
     if (Math.abs(deltaXPercent) >= 0.01 || Math.abs(deltaYPercent) >= 0.01) {
-      const newX = Math.min(98, Math.max(-5, element.x + deltaXPercent));
-      const newY = Math.min(98, Math.max(-5, element.y + deltaYPercent));
-      updateElement(element.id, { x: newX, y: newY });
+      const elW = elementRef.current?.offsetWidth || 0;
+      const elH = elementRef.current?.offsetHeight || 0;
+      const wPct = elW > 0 ? (elW / baseW) * 100 : (element.widthPct ?? 20);
+      const hPct = elH > 0 ? (elH / baseH) * 100 : (element.heightPct ?? 10);
+
+      const { x: newX, y: newY } = clampPositionWithSize(
+        element.x + deltaXPercent,
+        element.y + deltaYPercent,
+        wPct,
+        hPct,
+        element.scale ?? 1,
+        element.rotation ?? 0,
+        baseW / baseH
+      );
+
+      if (newX !== element.x || newY !== element.y) {
+        updateElement(element.id, { x: newX, y: newY });
+      } else {
+        dragX.set(0);
+        dragY.set(0);
+      }
     } else {
       dragX.set(0);
       dragY.set(0);
@@ -315,6 +382,7 @@ export const PlogElement: React.FC<PlogElementProps> = ({
 
   return (
     <motion.div
+      ref={elementRef}
       drag
       dragListener={!isMobile}
       dragControls={dragControls}
@@ -338,6 +406,7 @@ export const PlogElement: React.FC<PlogElementProps> = ({
 
       {isSelected && (
         <ElementToolbar
+          offset={toolbarOffset}
           onEditElement={onEditElement}
           onRemove={() => removeElement(element.id)}
           onDragStart={(e) => dragControls.start(e)}

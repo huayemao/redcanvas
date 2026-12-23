@@ -34,6 +34,13 @@ import {
 import { PlogElement } from '../../types';
 import { FONTS, PRESET_COLORS } from '../../constants';
 import { parseRgbColor, getColorLuminance } from '../../lib/svgRecolor';
+import { resolveCanvasLogicalSize } from '../../lib/canvasSize';
+import {
+  MAX_ELEMENT_SIZE_PCT,
+  clampElementPositionByEstimate,
+  clampPositionWithSize,
+  getElementPositionBounds,
+} from '../../lib/elementBounds';
 import { TextureControlSection } from './TextureControlSection';
 
 type ShadowOption = { value: 0 | 1 | 2 | 3 | 4; label: string };
@@ -342,6 +349,9 @@ export const ElementsControlTab: React.FC = () => {
 // ============================================================================
 export const ElementPropertyPanel: React.FC = () => {
   const {
+    aspectRatio,
+    customWidth,
+    customHeight,
     floatingElements,
     selectedElementId,
     updateFloatingElement,
@@ -356,6 +366,14 @@ export const ElementPropertyPanel: React.FC = () => {
   const selected = floatingElements.find((e) => e.id === selectedElementId) || null;
   if (!selected) return null;
 
+  const { width: canvasW, height: canvasH } = resolveCanvasLogicalSize(
+    aspectRatio,
+    customWidth,
+    customHeight
+  );
+  const canvasAspect = canvasH > 0 ? canvasW / canvasH : 3 / 4;
+  const posBounds = getElementPositionBounds(selected, canvasAspect);
+
   const bgElement = floatingElements.find((e) => e.type === 'background');
   const canvasBgHex = bgElement?.bgColor || '#251817';
   const isDarkCanvas = getColorLuminance(parseRgbColor(canvasBgHex) || [37, 24, 23]) < 0.45;
@@ -365,6 +383,17 @@ export const ElementPropertyPanel: React.FC = () => {
 
   const update = (partial: Partial<PlogElement>) => {
     updateFloatingElement(selected.id, partial);
+  };
+
+  /** 尺寸/缩放/旋转编辑提交（失焦）时校验位置，防止缩小已溢出的元素后完全落在画布外拖不回来 */
+  const commitWithSafePosition = (partial: Partial<PlogElement>) => {
+    const nextEl: PlogElement = { ...selected, ...partial };
+    const clamped = clampElementPositionByEstimate(nextEl, canvasAspect);
+    if (clamped.x !== nextEl.x || clamped.y !== nextEl.y) {
+      update({ ...partial, x: clamped.x, y: clamped.y });
+    } else {
+      update(partial);
+    }
   };
 
   const isWidgetType =
@@ -429,10 +458,32 @@ export const ElementPropertyPanel: React.FC = () => {
       ) : (
         <Section title="位置 & 尺寸">
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="X %" value={selected.x} min={-10} max={110} step={1}
-              onChange={(v) => update({ x: v })} />
-            <NumberField label="Y %" value={selected.y} min={-10} max={110} step={1}
-              onChange={(v) => update({ y: v })} />
+            <NumberField
+              label="X %"
+              value={selected.x}
+              min={Math.floor(posBounds.minX)}
+              max={Math.ceil(posBounds.maxX)}
+              step={1}
+              onChange={(v) => {
+                if (v !== undefined) update({ x: v });
+              }}
+              onCommit={(v) => {
+                if (v !== undefined) commitWithSafePosition({ x: v });
+              }}
+            />
+            <NumberField
+              label="Y %"
+              value={selected.y}
+              min={Math.floor(posBounds.minY)}
+              max={Math.ceil(posBounds.maxY)}
+              step={1}
+              onChange={(v) => {
+                if (v !== undefined) update({ y: v });
+              }}
+              onCommit={(v) => {
+                if (v !== undefined) commitWithSafePosition({ y: v });
+              }}
+            />
           </div>
 
           {(selected.type === 'image' || selected.type === 'asset') && selected.aspectRatio ? (
@@ -441,8 +492,9 @@ export const ElementPropertyPanel: React.FC = () => {
                 <NumberField
                   label="宽 %"
                   value={selected.widthPct}
-                  min={5} max={100} step={1}
+                  min={5} max={MAX_ELEMENT_SIZE_PCT} step={1}
                   onChange={(v) => update({ widthPct: v as number | undefined })}
+                  onCommit={(v) => commitWithSafePosition({ widthPct: v as number | undefined })}
                 />
                 <NumberField
                   label="高 %（按比例锁定）"
@@ -456,22 +508,23 @@ export const ElementPropertyPanel: React.FC = () => {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5"><path d="M20 6 9 17l-5-5" /></svg>
                 <span>原图比例已锁定 ·</span>
                 <span className="font-mono">{formatRatio(selected.aspectRatio)}</span>
-                <span className="opacity-70">（仅允许调整缩放和宽度）</span>
+                <span className="opacity-70">（支持超出 100% 溢出排版）</span>
               </div>
               {/* 快捷：占满画布 */}
               <div className="mt-2 flex gap-2">
                 <button
                   onClick={() => {
                     const ratio = selected.aspectRatio!;
-                    // 按画布 100% 宽度铺满，高度按比例自动算出对应的百分比并居中
+                    // 按画布 100% 宽度铺满，结合画布比例算出真实渲染高度百分比并垂直居中
                     const w = 100;
-                    const hPct = 100 / ratio;
-                    const y = hPct > 100 ? -(hPct - 100) / 2 : (100 - hPct) / 2;
+                    const actualHPct = (w * canvasAspect) / ratio;
+                    const rawY = Number(((100 - actualHPct) / 2).toFixed(2));
+                    const clamped = clampPositionWithSize(0, rawY, w, actualHPct, 1, 0, canvasAspect);
                     update({
                       widthPct: w,
-                      heightPct: hPct,
-                      x: 0,
-                      y: Math.max(-5, Math.min(98, y)),
+                      heightPct: Number((w / ratio).toFixed(3)),
+                      x: clamped.x,
+                      y: clamped.y,
                       scale: 1,
                       rotation: 0,
                     });
@@ -486,15 +539,19 @@ export const ElementPropertyPanel: React.FC = () => {
                 <button
                   onClick={() => {
                     const ratio = selected.aspectRatio!;
-                    // 按画布 100% 高度铺满
-                    const h = 100;
-                    const wPct = 100 * ratio;
-                    const x = wPct > 100 ? -(wPct - 100) / 2 : (100 - wPct) / 2;
+                    // 按画布 100% 高度铺满，允许横向超出 100% 溢出并水平居中
+                    const w = Number(
+                      Math.min(MAX_ELEMENT_SIZE_PCT, Math.max(5, (100 * ratio) / canvasAspect)).toFixed(2)
+                    );
+                    const actualHPct = (w * canvasAspect) / ratio;
+                    const rawX = Number(((100 - w) / 2).toFixed(2));
+                    const rawY = Number(((100 - actualHPct) / 2).toFixed(2));
+                    const clamped = clampPositionWithSize(rawX, rawY, w, actualHPct, 1, 0, canvasAspect);
                     update({
-                      widthPct: Math.min(100, wPct),
-                      heightPct: h,
-                      x: Math.max(-5, Math.min(98, x)),
-                      y: 0,
+                      widthPct: w,
+                      heightPct: Number((w / ratio).toFixed(3)),
+                      x: clamped.x,
+                      y: clamped.y,
                       scale: 1,
                       rotation: 0,
                     });
@@ -515,9 +572,10 @@ export const ElementPropertyPanel: React.FC = () => {
                   label="宽 %"
                   value={selected.widthPct ?? 46}
                   min={15}
-                  max={98}
+                  max={MAX_ELEMENT_SIZE_PCT}
                   step={1}
                   onChange={(v) => update({ widthPct: v as number | undefined })}
+                  onCommit={(v) => commitWithSafePosition({ widthPct: v as number | undefined })}
                 />
                 <NumberField
                   label="高 %（硬件比例锁定）"
@@ -532,7 +590,7 @@ export const ElementPropertyPanel: React.FC = () => {
                   type="button"
                   onClick={() => {
                     const w = selected.widthPct ?? 46;
-                    update({ x: Math.round(((100 - w) / 2) * 10) / 10 });
+                    commitWithSafePosition({ x: Math.round(((100 - w) / 2) * 10) / 10 });
                   }}
                   className="flex-1 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border border-white/[0.08] text-[11px] font-bold transition-colors"
                 >
@@ -540,7 +598,7 @@ export const ElementPropertyPanel: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => update({ rotation: 0, scale: 1 })}
+                  onClick={() => commitWithSafePosition({ rotation: 0, scale: 1 })}
                   className="flex-1 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border border-white/[0.08] text-[11px] font-bold transition-colors"
                 >
                   重置旋转缩放
@@ -554,9 +612,10 @@ export const ElementPropertyPanel: React.FC = () => {
                   label="宽 %"
                   value={selected.widthPct ?? 44}
                   min={15}
-                  max={95}
+                  max={MAX_ELEMENT_SIZE_PCT}
                   step={1}
                   onChange={(v) => update({ widthPct: v as number | undefined })}
+                  onCommit={(v) => commitWithSafePosition({ widthPct: v as number | undefined })}
                 />
                 <NumberField
                   label="高 %（按比例锁定）"
@@ -573,20 +632,24 @@ export const ElementPropertyPanel: React.FC = () => {
             </>
           ) : (
             <div className="grid grid-cols-2 gap-2 mt-2">
-              <NumberField label="宽 %" value={selected.widthPct} min={2} max={100} step={1}
+              <NumberField label="宽 %" value={selected.widthPct} min={2} max={MAX_ELEMENT_SIZE_PCT} step={1}
                 nullable placeholder="自动"
-                onChange={(v) => update({ widthPct: v as number | undefined })} />
-              <NumberField label="高 %" value={selected.heightPct} min={2} max={100} step={1}
+                onChange={(v) => update({ widthPct: v as number | undefined })}
+                onCommit={(v) => commitWithSafePosition({ widthPct: v as number | undefined })} />
+              <NumberField label="高 %" value={selected.heightPct} min={2} max={MAX_ELEMENT_SIZE_PCT} step={1}
                 nullable placeholder="自动"
-                onChange={(v) => update({ heightPct: v as number | undefined })} />
+                onChange={(v) => update({ heightPct: v as number | undefined })}
+                onCommit={(v) => commitWithSafePosition({ heightPct: v as number | undefined })} />
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-2 mt-2">
             <NumberField label="缩放" value={(selected.scale ?? 1) * 100} min={10} max={300} step={5}
-              onChange={(v) => update({ scale: (v ?? 100) / 100 })} />
+              onChange={(v) => update({ scale: (v ?? 100) / 100 })}
+              onCommit={(v) => commitWithSafePosition({ scale: (v ?? 100) / 100 })} />
             <NumberField label="旋转°" value={selected.rotation ?? 0} min={-180} max={180} step={1}
-              onChange={(v) => update({ rotation: v ?? 0 })} />
+              onChange={(v) => update({ rotation: v ?? 0 })}
+              onCommit={(v) => commitWithSafePosition({ rotation: v ?? 0 })} />
           </div>
         </Section>
       )}
@@ -1514,32 +1577,38 @@ function ImagePickerField({
 }
 
 function NumberField({
-  label, value, onChange, min, max, step, nullable, placeholder, disabled,
+  label, value, onChange, onCommit, min, max, step, nullable, placeholder, disabled,
 }: {
   label: string;
   value: number | undefined;
   onChange: (v: number | undefined) => void;
+  onCommit?: (v: number | undefined) => void;
   min?: number; max?: number; step?: number;
   nullable?: boolean;
   placeholder?: string;
   disabled?: boolean;
 }) {
   // 本地字符串状态：输入过程中允许任意中间值（如"1"），避免 min 钳制导致"第一位永远是8"
-  // 仅在失焦时钳制到 [min, max] 范围
+  // 仅在失焦或回车提交时钳制到 [min, max] 范围
   const [localRaw, setLocalRaw] = useState<string | null>(null);
   const isEditing = localRaw !== null;
 
   const commit = (raw: string) => {
-    if (raw === '' && nullable) {
-      onChange(undefined);
-    } else {
-      const n = Number(raw);
-      if (!Number.isFinite(n)) return;
-      let r = n;
-      if (min !== undefined) r = Math.max(min, r);
-      if (max !== undefined) r = Math.min(max, r);
-      onChange(r);
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      if (nullable) {
+        if (onCommit) onCommit(undefined);
+        else onChange(undefined);
+      }
+      return;
     }
+    const n = Number(trimmed);
+    if (!Number.isFinite(n)) return;
+    let r = n;
+    if (min !== undefined) r = Math.max(min, r);
+    if (max !== undefined) r = Math.min(max, r);
+    if (onCommit) onCommit(r);
+    else onChange(r);
   };
 
   return (
@@ -1556,12 +1625,24 @@ function NumberField({
         onChange={(e) => {
           const raw = e.target.value;
           setLocalRaw(raw);
-          // 实时提交（不钳制），让 store 跟随更新；钳制留给 onBlur
-          if (raw === '' && nullable) {
-            onChange(undefined);
-          } else {
-            const n = Number(raw);
-            if (Number.isFinite(n)) onChange(n);
+          const trimmed = raw.trim();
+          if (trimmed === '') {
+            if (nullable) onChange(undefined);
+            return;
+          }
+          // 实时预览仅在合法区间内推送，避免输入中间态（如敲 "150" 先敲 "1"）导致元素闪缩或越界
+          const n = Number(trimmed);
+          if (
+            Number.isFinite(n) &&
+            (min === undefined || n >= min) &&
+            (max === undefined || n <= max)
+          ) {
+            onChange(n);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.currentTarget.blur();
           }
         }}
         onBlur={(e) => {

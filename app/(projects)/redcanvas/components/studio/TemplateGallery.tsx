@@ -48,6 +48,8 @@ import {
   WidgetCategory,
 } from './widgetsConfig';
 import { CanvasSizeControl } from './CanvasSizeControl';
+import { resolveCanvasLogicalSize } from '../../lib/canvasSize';
+import { clampElementPositionByEstimate } from '../../lib/elementBounds';
 
 export const TemplateGallery: React.FC = () => {
   const {
@@ -67,6 +69,12 @@ export const TemplateGallery: React.FC = () => {
 
   const storeState = useStudioStore();
   const themeColors = resolveStudioThemeColors(storeState);
+  const { width: canvasW, height: canvasH } = resolveCanvasLogicalSize(
+    aspectRatio,
+    customWidth,
+    customHeight
+  );
+  const canvasAspect = canvasH > 0 ? canvasW / canvasH : 3 / 4;
 
   const [selectedCategory, setSelectedCategory] = useState<WidgetCategory>('all');
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
@@ -809,11 +817,16 @@ export const TemplateGallery: React.FC = () => {
                   </div>
                   <input
                     type="range"
-                    min={18}
-                    max={90}
+                    min={15}
+                    max={Math.max(200, Math.ceil(selectedElement.widthPct ?? 44))}
                     step={1}
                     value={selectedElement.widthPct ?? 44}
-                    onChange={(e) => updateSelected({ widthPct: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const nextW = Number(e.target.value);
+                      const nextEl: PlogElement = { ...selectedElement, widthPct: nextW };
+                      const clamped = clampElementPositionByEstimate(nextEl, canvasAspect);
+                      updateSelected({ widthPct: nextW, x: clamped.x, y: clamped.y });
+                    }}
                     className="w-full accent-red-500"
                   />
                 </div>
@@ -1628,11 +1641,16 @@ export const TemplateGallery: React.FC = () => {
                       </div>
                       <input
                         type="range"
-                        min={18}
-                        max={96}
+                        min={15}
+                        max={Math.max(200, Math.ceil(selectedElement.widthPct ?? 46))}
                         step={1}
                         value={selectedElement.widthPct ?? 46}
-                        onChange={(e) => updateSelected({ widthPct: Number(e.target.value) })}
+                        onChange={(e) => {
+                          const nextW = Number(e.target.value);
+                          const nextEl: PlogElement = { ...selectedElement, widthPct: nextW };
+                          const clamped = clampElementPositionByEstimate(nextEl, canvasAspect);
+                          updateSelected({ widthPct: nextW, x: clamped.x, y: clamped.y });
+                        }}
                         className="w-full accent-red-500"
                       />
                     </div>
@@ -1660,7 +1678,10 @@ export const TemplateGallery: React.FC = () => {
                       type="button"
                       onClick={() => {
                         const w = selectedElement.widthPct ?? 46;
-                        updateSelected({ x: Math.round(((100 - w) / 2) * 10) / 10 });
+                        const targetX = Math.round(((100 - w) / 2) * 10) / 10;
+                        const nextEl: PlogElement = { ...selectedElement, x: targetX };
+                        const clamped = clampElementPositionByEstimate(nextEl, canvasAspect);
+                        updateSelected({ x: clamped.x, y: clamped.y });
                       }}
                       className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-white/75 hover:text-white border border-white/[0.08] text-[11px] font-bold transition-colors"
                     >
@@ -1668,7 +1689,11 @@ export const TemplateGallery: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => updateSelected({ rotation: 0, scale: 1 })}
+                      onClick={() => {
+                        const nextEl: PlogElement = { ...selectedElement, rotation: 0, scale: 1 };
+                        const clamped = clampElementPositionByEstimate(nextEl, canvasAspect);
+                        updateSelected({ rotation: 0, scale: 1, x: clamped.x, y: clamped.y });
+                      }}
                       className="py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-white/75 hover:text-white border border-white/[0.08] text-[11px] font-bold transition-colors"
                     >
                       重置旋转与缩放
