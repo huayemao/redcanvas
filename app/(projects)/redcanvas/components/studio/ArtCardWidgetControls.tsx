@@ -393,33 +393,33 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
           </div>
         </div>
 
-        {/* 真实 PNG 纸张/胶片噪点质感选择 */}
+        {/* 细腻纸张/胶片噪点质感选择 */}
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">
-              纸张/胶片噪点贴图
+              纸张/胶片微颗粒
             </span>
             {element.artCardShowGrain !== false && (
               <span className="text-[10px] font-mono text-white/50">
-                {Math.round((element.textureOpacity ?? 0.55) * 100)}%
+                {Math.round((element.textureOpacity ?? 0.28) * 100)}%
               </span>
             )}
           </div>
           <div className="grid grid-cols-3 gap-1">
             {[
-              { label: '无噪点', url: '' },
-              { label: '胶片颗粒', url: '/redcanvas/textures/retina-dust.png' },
-              { label: '纤维纸', url: '/redcanvas/textures/paper-fibers.png' },
+              { label: '无颗粒', url: '' },
+              { label: '细腻纤维纸', url: '/redcanvas/textures/paper-fibers.png' },
+              { label: '极细肌理', url: '/redcanvas/textures/subtle-surface.png' },
               { label: '自然原纸', url: '/redcanvas/textures/natural-paper.png' },
               { label: '手工纸', url: '/redcanvas/textures/handmade-paper.png' },
-              { label: '磨砂砂质', url: '/redcanvas/textures/sandpaper.png' },
+              { label: '胶片微粒', url: '/redcanvas/textures/retina-dust.png' },
             ].map((tex) => {
               const curUrl =
                 element.artCardShowGrain === false
                   ? ''
                   : element.textureUrl !== undefined
                   ? element.textureUrl
-                  : '/redcanvas/textures/retina-dust.png';
+                  : '/redcanvas/textures/paper-fibers.png';
               const active = curUrl === tex.url;
               return (
                 <button
@@ -446,10 +446,10 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
             (element.textureUrl === undefined || element.textureUrl !== '') && (
               <input
                 type="range"
-                min={0.1}
-                max={1}
+                min={0.05}
+                max={0.65}
                 step={0.05}
-                value={element.textureOpacity ?? 0.55}
+                value={element.textureOpacity ?? 0.28}
                 onChange={(e) => onChange({ textureOpacity: Number(e.target.value) })}
                 className="w-full accent-red-500"
               />

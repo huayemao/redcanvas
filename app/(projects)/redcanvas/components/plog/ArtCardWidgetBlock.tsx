@@ -172,8 +172,8 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
   const footerRight = element.artCardFooterRight ?? preset.artCardFooterRight;
   const showGrain = element.artCardShowGrain !== false;
   const grainUrl =
-    element.textureUrl !== undefined ? element.textureUrl : '/redcanvas/textures/retina-dust.png';
-  const grainOpacity = element.textureOpacity ?? 0.55;
+    element.textureUrl !== undefined ? element.textureUrl : '/redcanvas/textures/paper-fibers.png';
+  const grainOpacity = element.textureOpacity ?? 0.28;
   const isLightCard = getColorLuminance(parseRgbColor(bgColor) || [40, 40, 40]) >= 0.45;
 
   const isDarkCanvas = effectiveBg
@@ -212,34 +212,19 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         ...textInlines,
       }}
     >
-      {/* 真实 PNG 胶片/纸张颗粒质感（双通道明暗适配，覆盖卡纸与画面呈整体印刷感） */}
+      {/* 细腻纸张/胶片微颗粒质感（高密度细缩放 + 低对比柔光，克制不粗糙） */}
       {showGrain && !isFlat && grainUrl && (
-        <>
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none z-20"
-            style={{
-              backgroundImage: `url("${grainUrl}")`,
-              backgroundRepeat: 'repeat',
-              backgroundSize: '260px',
-              mixBlendMode: isLightCard ? 'multiply' : 'screen',
-              opacity: Math.min(1, grainOpacity * (isLightCard ? 0.55 : 0.72)),
-              filter: isLightCard ? 'invert(1) contrast(150%)' : 'contrast(135%)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none z-20"
-            style={{
-              backgroundImage: `url("${grainUrl}")`,
-              backgroundRepeat: 'repeat',
-              backgroundSize: '260px',
-              mixBlendMode: 'overlay',
-              opacity: Math.min(1, grainOpacity * 0.45),
-              filter: 'contrast(120%)',
-            }}
-          />
-        </>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none z-20"
+          style={{
+            backgroundImage: `url("${grainUrl}")`,
+            backgroundRepeat: 'repeat',
+            backgroundSize: '110px',
+            mixBlendMode: isLightCard ? 'multiply' : 'soft-light',
+            opacity: Math.min(0.65, grainOpacity * (isLightCard ? 0.55 : 0.85)),
+          }}
+        />
       )}
 
       {/* magazine 专属：卡片顶部装饰点 */}
