@@ -423,7 +423,9 @@ export const ElementPropertyPanel: React.FC = () => {
     selected.type === 'device' ||
     selected.type === 'timestamp' ||
     selected.type === 'headline' ||
-    selected.type === 'memo';
+    selected.type === 'memo' ||
+    selected.type === 'collage' ||
+    selected.type === 'artcard';
 
   return (
     <div className="space-y-4">
@@ -1226,8 +1228,8 @@ export const ElementPropertyPanel: React.FC = () => {
                       update({ deviceScreenBgMode: 'auto', deviceScreenBg: undefined })
                     }
                     className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition-colors ${(selected.deviceScreenBgMode || 'auto') === 'auto'
-                        ? 'bg-red-500/15 border-red-500/50 text-red-300'
-                        : 'bg-white/[0.04] border-white/[0.08] text-white/60 hover:text-white'
+                      ? 'bg-red-500/15 border-red-500/50 text-red-300'
+                      : 'bg-white/[0.04] border-white/[0.08] text-white/60 hover:text-white'
                       }`}
                   >
                     自动匹配图片最相近背景色
@@ -1251,8 +1253,14 @@ export const ElementPropertyPanel: React.FC = () => {
         </Section>
       )}
 
-      {/* 复合控件提示（时间戳 / 主副标题 / 便签 / 层叠相卡 / 设备样机） */}
-      {(selected.type === 'timestamp' || selected.type === 'headline' || selected.type === 'memo' || selected.type === 'stack' || selected.type === 'device') && (
+      {/* 复合控件提示（时间戳 / 主副标题 / 便签 / 层叠相卡 / 设备样机 / 拼图 / 艺术卡片） */}
+      {(selected.type === 'timestamp' ||
+        selected.type === 'headline' ||
+        selected.type === 'memo' ||
+        selected.type === 'stack' ||
+        selected.type === 'device' ||
+        selected.type === 'collage' ||
+        selected.type === 'artcard') && (
         <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-center space-y-3">
           <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto text-red-400">
             <Component className="w-5 h-5" />
@@ -1330,8 +1338,8 @@ export const ElementPropertyPanel: React.FC = () => {
                             type="button"
                             onClick={() => update({ tailDirection: item.value })}
                             className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center ${active
-                                ? 'bg-white/15 text-white shadow-sm'
-                                : 'text-white/55 hover:text-white/85 hover:bg-white/[0.04]'
+                              ? 'bg-white/15 text-white shadow-sm'
+                              : 'text-white/55 hover:text-white/85 hover:bg-white/[0.04]'
                               }`}
                           >
                             {item.label}

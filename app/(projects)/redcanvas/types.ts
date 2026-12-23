@@ -86,7 +86,30 @@ export type PlogElementType =
   | 'headline'
   | 'memo'
   | 'stack'
-  | 'device';
+  | 'device'
+  | 'collage'
+  | 'artcard';
+
+export type CollageLayoutId =
+  | '2x2'
+  | '3x3'
+  | '1x2'
+  | '2x1'
+  | '1x3'
+  | '3x1'
+  | '2x3'
+  | '3x2'
+  | '1+2'
+  | '2+1'
+  | 'custom';
+
+export type ArtCardStyleId =
+  | 'magazine'
+  | 'poster'
+  | 'social'
+  | 'poetry'
+  | 'editorial'
+  | 'classic';
 
 export type DeviceModel =
   | 'iphone-pro'
@@ -231,6 +254,30 @@ export interface PlogElement {
   deviceWallpaperGradientStart?: string;
   deviceWallpaperGradientEnd?: string;
   deviceWallpaperImageUrl?: string;    // 模糊壁纸图源，留空时自动使用当前样机截图
+
+  // 6. 灵活拼图控件专属 (Collage)
+  collageImages?: string[];
+  collageLayout?: CollageLayoutId;
+  collageCols?: number;                // 自定义列数 (1-5)
+  collageRows?: number;                // 自定义行数 (1-5)
+  collageGap?: number;                 // 格子间距 px (0-40)
+  collagePadding?: number;             // 拼图外内边距 px (0-48)
+  collageCellRadius?: number;          // 单格圆角 px (0-32)
+  collageAspect?: '1:1' | '3:4' | '4:3' | '9:16' | '16:9';
+
+  // 7. 艺术收藏卡片控件专属 (Art Card)
+  artCardStyle?: ArtCardStyleId;
+  artCardPadding?: number;             // 卡片内边距 px (8-32)
+  artCardImageRadius?: number;         // 内嵌图片圆角 px (0-32)
+  artCardImageAspect?: '4:5' | '1:1' | '3:4' | '4:3';
+  artCardTitle?: string;
+  artCardBody?: string;
+  artCardMeta?: string;                // 辅助信息（如点赞数、日期、落款）
+  artCardTags?: string[];              // 标签数组（用于海报胶囊/杂志中栏）
+  artCardFooterLeft?: string;
+  artCardFooterCenter?: string;
+  artCardFooterRight?: string;
+  artCardShowGrain?: boolean;          // 复古纸张微颗粒质感
 }
 
 /** 预设阴影等级 → CSS box-shadow（与"默认好看"对齐） */

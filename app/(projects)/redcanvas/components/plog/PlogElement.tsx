@@ -15,6 +15,8 @@ import { HeadlineWidgetBlock } from './HeadlineWidgetBlock';
 import { MemoWidgetBlock } from './MemoWidgetBlock';
 import { StackWidgetBlock } from './StackWidgetBlock';
 import { DeviceWidgetBlock } from './DeviceWidgetBlock';
+import { CollageWidgetBlock } from './CollageWidgetBlock';
+import { ArtCardWidgetBlock } from './ArtCardWidgetBlock';
 import { ElementToolbar } from './ElementToolbar';
 import {
   ImageElementBlock,
@@ -318,6 +320,8 @@ export const PlogElement: React.FC<PlogElementProps> = ({
       ? '130px'
       : element.type === 'device'
       ? '110px'
+      : element.type === 'collage' || element.type === 'artcard'
+      ? '140px'
       : '48px',
     minHeight: isImageLike
       ? '60px'
@@ -335,9 +339,19 @@ export const PlogElement: React.FC<PlogElementProps> = ({
     wrapperStyle.width = '44%';
   } else if (element.type === 'device') {
     wrapperStyle.width = '46%';
+  } else if (element.type === 'collage') {
+    wrapperStyle.width = '72%';
+  } else if (element.type === 'artcard') {
+    wrapperStyle.width = '64%';
   }
   if (element.heightPct !== undefined) {
-    if (!hasRatio && element.type !== 'stack' && element.type !== 'device') {
+    if (
+      !hasRatio &&
+      element.type !== 'stack' &&
+      element.type !== 'device' &&
+      element.type !== 'collage' &&
+      element.type !== 'artcard'
+    ) {
       wrapperStyle.height = `${element.heightPct}%`;
     }
   }
@@ -476,6 +490,24 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             themeGradient={themeGradient}
             themeStyle={themeStyle}
             onImageFallback={(id, dataUrl) => updateElement(id, { imageUrl: dataUrl })}
+          />
+        );
+      case 'collage':
+        return (
+          <CollageWidgetBlock
+            element={element}
+            effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
+          />
+        );
+      case 'artcard':
+        return (
+          <ArtCardWidgetBlock
+            element={element}
+            fontClassName={fontClassName}
+            textInlines={textInlines}
+            effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
           />
         );
       default:

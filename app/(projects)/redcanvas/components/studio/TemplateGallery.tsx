@@ -49,6 +49,10 @@ import {
 } from './widgetsConfig';
 import { CanvasSizeControl } from './CanvasSizeControl';
 import { BackgroundStyleFields } from './BackgroundStyleFields';
+import { CollageWidgetControls } from './CollageWidgetControls';
+import { ArtCardWidgetControls } from './ArtCardWidgetControls';
+import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
 import { resolveCanvasLogicalSize } from '../../lib/canvasSize';
 import { clampElementPositionByEstimate } from '../../lib/elementBounds';
 
@@ -112,7 +116,9 @@ export const TemplateGallery: React.FC = () => {
       selectedElement.type === 'headline' ||
       selectedElement.type === 'memo' ||
       selectedElement.type === 'stack' ||
-      selectedElement.type === 'device');
+      selectedElement.type === 'device' ||
+      selectedElement.type === 'collage' ||
+      selectedElement.type === 'artcard');
 
   const filteredWidgets =
     selectedCategory === 'all'
@@ -1761,6 +1767,40 @@ export const TemplateGallery: React.FC = () => {
               </div>
             );
           })()}
+
+          {/* === 6. 灵活拼图控件专属字段组 === */}
+          {selectedElement.type === 'collage' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                <span className="text-[11px] font-bold text-white/75">支持独立子应用快速成图</span>
+                <Link
+                  href="/redcanvas/collage"
+                  className="inline-flex items-center gap-1 text-[10px] font-black text-red-400 hover:text-red-300"
+                >
+                  <span>打开拼图工坊</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
+              </div>
+              <CollageWidgetControls element={selectedElement} onChange={updateSelected} />
+            </div>
+          )}
+
+          {/* === 7. 艺术收藏卡片专属字段组 === */}
+          {selectedElement.type === 'artcard' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                <span className="text-[11px] font-bold text-white/75">支持独立子应用快速成图</span>
+                <Link
+                  href="/redcanvas/card"
+                  className="inline-flex items-center gap-1 text-[10px] font-black text-red-400 hover:text-red-300"
+                >
+                  <span>打开卡片工坊</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
+              </div>
+              <ArtCardWidgetControls element={selectedElement} onChange={updateSelected} />
+            </div>
+          )}
         </div>
       ) : (
         /* ============================================================

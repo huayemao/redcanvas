@@ -147,6 +147,23 @@ export function estimateElementSizePct(
     };
   }
 
+  if (element.type === 'collage') {
+    const widthPct = element.widthPct ?? 72;
+    const collageAspect = parseAspectRatioString(element.collageAspect, 1);
+    return {
+      widthPct,
+      heightPct: (widthPct * safeAspect) / collageAspect,
+    };
+  }
+
+  if (element.type === 'artcard') {
+    const widthPct = element.widthPct ?? 64;
+    return {
+      widthPct,
+      heightPct: (widthPct * safeAspect) / 0.68,
+    };
+  }
+
   const widthPct =
     element.widthPct ??
     (element.type === 'annotation'

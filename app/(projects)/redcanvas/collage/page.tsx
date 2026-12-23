@@ -1,0 +1,69 @@
+'use client';
+
+import React, { useState } from 'react';
+import { PlogElement } from '../types';
+import { CollageWidgetBlock } from '../components/plog/CollageWidgetBlock';
+import { CollageWidgetControls } from '../components/studio/CollageWidgetControls';
+import {
+  WidgetStandaloneShell,
+  type StandaloneFrameConfig,
+} from '../components/standalone/WidgetStandaloneShell';
+import type { ThemeStyleId } from '../lib/themeStyle';
+
+const INITIAL_COLLAGE: PlogElement = {
+  id: 'standalone-collage',
+  type: 'collage',
+  content: '拼图工坊',
+  x: 0,
+  y: 0,
+  zIndex: 1,
+  collageLayout: '2x2',
+  collageImages: ['/screenshot.png', '/mockup_scene.webp', '/laptop-scene.webp', '/screenshot.png'],
+  collageGap: 10,
+  collagePadding: 14,
+  collageCellRadius: 10,
+  collageAspect: '1:1',
+  borderRadius: 20,
+  bgColor: '#ffffff',
+  objectFit: 'cover',
+  shadowLevel: 3,
+};
+
+export default function CollageSubAppPage() {
+  const [element, setElement] = useState<PlogElement>(INITIAL_COLLAGE);
+  const [themeStyle, setThemeStyle] = useState<ThemeStyleId>('default');
+  const [frame, setFrame] = useState<StandaloneFrameConfig>({
+    bgType: 'color',
+    bgColor: '#09090b',
+    gradientStart: '#e2e8f0',
+    gradientEnd: '#cbd5e1',
+    framePadding: 32,
+    frameRadius: 0,
+    cardWidth: 460,
+  });
+
+  const handleUpdate = (partial: Partial<PlogElement>) => {
+    setElement((prev) => ({ ...prev, ...partial }));
+  };
+
+  return (
+    <WidgetStandaloneShell
+      activeApp="collage"
+      title="RedCanvas · 拼图工坊"
+      subtitle="四宫格 / 九宫格 / 异形拼图 / 自定义行列 · 控件 + 外框一键出图"
+      exportFileName={`redcanvas-collage-${element.collageLayout || '2x2'}`}
+      themeStyle={themeStyle}
+      onThemeStyleChange={setThemeStyle}
+      frame={frame}
+      onFrameChange={(p) => setFrame((prev) => ({ ...prev, ...p }))}
+      controls={<CollageWidgetControls element={element} onChange={handleUpdate} />}
+      renderWidget={(effectiveBg) => (
+        <CollageWidgetBlock
+          element={element}
+          effectiveBg={effectiveBg}
+          themeStyle={themeStyle}
+        />
+      )}
+    />
+  );
+}

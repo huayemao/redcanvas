@@ -4,7 +4,7 @@ import React from 'react';
 import { PlogElement } from '../../types';
 import { StudioThemeColors } from '../../store/useStudioStore';
 
-export type WidgetCategory = 'all' | 'device' | 'stack' | 'timestamp' | 'typography' | 'card';
+export type WidgetCategory = 'all' | 'device' | 'collage' | 'artcard' | 'stack' | 'timestamp' | 'typography' | 'card';
 
 export interface WidgetContext {
   nextZ: number;
@@ -26,6 +26,8 @@ export interface StudioWidgetPreset {
 
 export const WIDGET_CATEGORIES: { id: WidgetCategory; label: string }[] = [
   { id: 'all', label: '全部' },
+  { id: 'collage', label: '拼图宫格' },
+  { id: 'artcard', label: '艺术收藏卡' },
   { id: 'device', label: '设备样机' },
   { id: 'stack', label: '层叠相卡' },
   { id: 'timestamp', label: '时间戳' },
@@ -722,6 +724,102 @@ export const STUDIO_WIDGETS: StudioWidgetPreset[] = [
         fontSize: 13,
         fontWeight: 500,
         shadowLevel: 2,
+      },
+    ],
+  },
+
+  // 8. 灵活拼图控件（四宫格 / 九宫格 / 自定义行列）
+  {
+    id: 'widget-collage-grid',
+    name: '灵活宫格拼图',
+    category: 'collage',
+    categoryLabel: '拼图宫格',
+    tag: '支持独立工坊',
+    description: '四宫格、九宫格、异形三拼及自定义行列 · 自由调节 Padding、Gap 与圆角',
+    renderPreview: () => (
+      <div className="flex items-center gap-3 select-none py-0.5">
+        <div className="w-14 h-14 rounded-lg bg-white p-1 grid grid-cols-2 grid-rows-2 gap-1 shrink-0 shadow-md">
+          <div className="rounded-[3px] bg-gradient-to-br from-rose-300 to-orange-300" />
+          <div className="rounded-[3px] bg-gradient-to-br from-sky-300 to-indigo-300" />
+          <div className="rounded-[3px] bg-gradient-to-br from-emerald-300 to-teal-400" />
+          <div className="rounded-[3px] bg-gradient-to-br from-amber-300 to-yellow-400" />
+        </div>
+        <div className="text-left space-y-1">
+          <div className="text-[10px] font-black text-white/90">2×2 · 3×3 · 自定义行列</div>
+          <div className="text-[9px] text-white/45">支持批量传图 · 调节 Padding / Gap</div>
+        </div>
+      </div>
+    ),
+    createElements: ({ nextZ, generateId }) => [
+      {
+        id: `widget-collage-${generateId()}`,
+        type: 'collage',
+        content: '宫格拼图',
+        collageLayout: '2x2',
+        collageImages: ['/screenshot.png', '/mockup_scene.webp', '/laptop-scene.webp', '/screenshot.png'],
+        collageGap: 8,
+        collagePadding: 12,
+        collageCellRadius: 8,
+        collageAspect: '1:1',
+        borderRadius: 16,
+        bgColor: '#ffffff',
+        objectFit: 'cover',
+        widthPct: 72,
+        x: 14,
+        y: 16,
+        zIndex: nextZ,
+        shadowLevel: 2,
+      },
+    ],
+  },
+
+  // 9. 艺术收藏卡片（6 款复古杂志/海报/古诗/社交卡版式）
+  {
+    id: 'widget-art-card',
+    name: '艺术收藏卡片',
+    category: 'artcard',
+    categoryLabel: '艺术收藏卡',
+    tag: '6 款版式 · 独立工坊',
+    description: '三栏杂志 / 复古海报 / 社交动态 / 竖排古诗 / 暖橘编辑 / 古典画册六大版式',
+    renderPreview: () => (
+      <div className="flex items-center gap-3 select-none py-0.5">
+        <div className="w-11 h-14 rounded-lg bg-[#262523] p-1 flex flex-col justify-between border border-white/15 shrink-0 shadow-md">
+          <div className="w-full h-8 rounded-[4px] bg-gradient-to-br from-amber-200/70 to-stone-500/80" />
+          <div className="space-y-0.5 px-0.5">
+            <div className="w-3/4 h-1.5 rounded-full bg-[#ece8df]" />
+            <div className="flex gap-0.5">
+              <span className="flex-1 h-1 rounded-full bg-white/25" />
+              <span className="flex-1 h-1 rounded-full bg-white/25" />
+            </div>
+          </div>
+        </div>
+        <div className="text-left space-y-1">
+          <div className="text-[10px] font-black text-white/90">Editorial Collectible Card</div>
+          <div className="text-[9px] text-white/45">复古纸质颗粒 · 6 种高级排版</div>
+        </div>
+      </div>
+    ),
+    createElements: ({ nextZ, fontFamily, generateId }) => [
+      {
+        id: `widget-artcard-${generateId()}`,
+        type: 'artcard',
+        content: '艺术收藏卡片',
+        artCardStyle: 'poster',
+        artCardPadding: 14,
+        artCardImageRadius: 14,
+        artCardImageAspect: '4:5',
+        artCardShowGrain: true,
+        imageUrl: '/screenshot.png',
+        bgColor: '#262523',
+        color: '#ece8df',
+        accentColor: '#d6d0c4',
+        borderRadius: 22,
+        widthPct: 64,
+        x: 18,
+        y: 12,
+        zIndex: nextZ,
+        fontFamily: fontFamily || 'song',
+        shadowLevel: 3,
       },
     ],
   },
