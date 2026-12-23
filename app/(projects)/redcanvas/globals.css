@@ -260,34 +260,37 @@ html:not(.dark) .rc-editor-chrome [class*="text-white"]:not([class*="bg-red-"]):
   color: #1d1d1f !important;
 }
 
-html:not(.dark) .rc-editor-chrome [class*="text-white/5"]:not([class*="bg-red-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
-html:not(.dark) .rc-editor-chrome [class*="text-white/4"]:not([class*="bg-red-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
-html:not(.dark) .rc-editor-chrome [class*="text-white/3"]:not([class*="bg-red-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
-html:not(.dark) .rc-editor-chrome [class*="text-white/2"]:not([class*="bg-red-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
-  color: #6e6e73 !important;
+html:not(.dark) .rc-editor-chrome [class*="text-white/5"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/4"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/3"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/2"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/1"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+  color: #71717a !important;
 }
 
-/* 浅色模式下选中态的纯白按钮翻转为深墨底白字，保证高对比 */
-html:not(.dark) .rc-editor-chrome button.bg-white:not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+/* 浅色模式下选中态的纯白按钮翻转为深墨底白字，保证高对比（排除已显式使用 dark: 的 shadcn 组件） */
+html:not(.dark) .rc-editor-chrome button.bg-white:not([class*="dark:"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
   background-color: #1d1d1f !important;
   color: #ffffff !important;
 }
 
-/* 红色主按钮在浅色模式下保持白字 */
-html:not(.dark) .rc-editor-chrome [class*="bg-red-500"],
-html:not(.dark) .rc-editor-chrome [class*="bg-red-500"] * {
+/* 仅对纯实心红色主按钮保持白字，不影响浅红选中底 (bg-red-500/15, bg-red-500/20, bg-red-50) */
+html:not(.dark) .rc-editor-chrome button[class~="bg-red-500"],
+html:not(.dark) .rc-editor-chrome button[class~="bg-red-500"] * {
   color: #ffffff !important;
 }
 
 /* 浅色模式下红色选中态浅底按钮文字保持可读深红 */
 html:not(.dark) .rc-editor-chrome [class*="bg-red-500/15"],
-html:not(.dark) .rc-editor-chrome [class*="bg-red-500/12"] {
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500/12"],
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500/20"] {
   background-color: rgba(239, 68, 68, 0.1) !important;
   color: #dc2626 !important;
 }
 
 html:not(.dark) .rc-editor-chrome [class*="bg-red-500/15"] *,
-html:not(.dark) .rc-editor-chrome [class*="bg-red-500/12"] * {
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500/12"] *,
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500/20"] * {
   color: #dc2626 !important;
 }
 

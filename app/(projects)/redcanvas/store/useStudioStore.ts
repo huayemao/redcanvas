@@ -133,7 +133,7 @@ export function resolveStudioThemeColors(s: {
   };
 }
 
-export type StudioTab = 'templates' | 'canvas' | 'text' | 'elements';
+export type StudioTab = 'templates' | 'canvas' | 'elements';
 
 export type StudioTemplateId = 'showcase' | 'aesthetic-gallery';
 

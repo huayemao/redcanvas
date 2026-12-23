@@ -205,15 +205,18 @@ export const ElementsControlTab: React.FC = () => {
                 ) => {
                   const hover =
                     hoverColor === 'emerald'
-                      ? 'hover:text-emerald-400 hover:bg-emerald-500/5'
-                      : 'hover:text-sky-400 hover:bg-sky-500/5';
+                      ? 'hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-500/10'
+                      : 'hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-500/10';
                   return (
                     <button
                       onClick={onClick}
                       disabled={disabled}
                       title={title}
-                      className={`p-0.5 rounded-md transition-colors ${disabled ? 'text-white/10 cursor-not-allowed' : `text-white/30 ${hover}`
-                        }`}
+                      className={`p-0.5 rounded-md transition-colors ${
+                        disabled
+                          ? 'text-zinc-300 dark:text-white/15 cursor-not-allowed'
+                          : `text-zinc-600 dark:text-white/45 ${hover}`
+                      }`}
                     >
                       <Icon className="w-3 h-3" />
                     </button>
@@ -223,22 +226,24 @@ export const ElementsControlTab: React.FC = () => {
                   <div
                     key={el.id}
                     onClick={() => setSelectedElementId(el.id)}
-                    className={`p-2.5 rounded-2xl border flex items-center gap-1.5 transition-all cursor-pointer ${selectedElementId === el.id
-                      ? 'border-red-500 bg-red-500/[0.08] shadow-sm'
-                      : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]'
-                      }`}
+                    className={`p-2.5 rounded-xl border flex items-center gap-1.5 transition-all cursor-pointer ${
+                      selectedElementId === el.id
+                        ? 'border-red-500 bg-red-50 dark:bg-red-500/[0.1] shadow-sm'
+                        : 'border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-white/[0.02] hover:bg-zinc-100 dark:hover:bg-white/[0.05]'
+                    }`}
                   >
                     {/* 左：类型标记 + 名称 */}
                     <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
                       <span
-                        className={`text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase shrink-0 ${isBg
-                          ? 'bg-rose-500/15 text-rose-300/70 border border-rose-500/20'
-                          : 'bg-white/[0.04] text-white/40'
-                          }`}
+                        className={`text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase shrink-0 ${
+                          isBg
+                            ? 'bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/20'
+                            : 'bg-zinc-200/80 dark:bg-white/[0.06] text-zinc-600 dark:text-white/50'
+                        }`}
                       >
-                        {isBg ? 'BG' : (el.type === 'timestamp' ? '时间戳' : el.type === 'headline' ? '标题组' : el.type === 'memo' ? '便签' : el.type === 'stack' ? '叠卡' : el.type === 'device' ? '样机' : el.type.slice(0, 4))}
+                        {isBg ? 'BG' : (el.type === 'timestamp' ? '时间戳' : el.type === 'headline' ? '标题组' : el.type === 'memo' ? '便签' : el.type === 'stack' ? '叠卡' : el.type === 'device' ? '样机' : el.type === 'collage' ? '拼图' : el.type === 'artcard' ? '收藏卡' : el.type.slice(0, 4))}
                       </span>
-                      <span className="text-xs font-bold text-white/80 truncate">
+                      <span className="text-xs font-semibold text-zinc-900 dark:text-white/85 truncate">
                         {el.type === 'timestamp' ? (el.content || '时间戳控件') : el.type === 'stack' ? (el.content || '层叠相卡控件') : el.type === 'device' ? (el.content || '设备样机控件') : el.content || el.imageUrl || `[${el.type}]`}
                       </span>
                     </div>
@@ -251,19 +256,20 @@ export const ElementsControlTab: React.FC = () => {
                           e.stopPropagation();
                           setSelectedElementId(el.id);
                         }}
-                        className={`p-1 rounded-md transition-colors ${selectedElementId === el.id
-                          ? 'text-red-400 bg-red-500/20 ring-1 ring-red-500/30'
-                          : 'text-white/40 hover:text-white hover:bg-white/[0.08]'
-                          }`}
+                        className={`p-1 rounded-md transition-colors ${
+                          selectedElementId === el.id
+                            ? 'text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-500/20 ring-1 ring-red-300 dark:ring-red-500/30'
+                            : 'text-zinc-600 dark:text-white/45 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-white/[0.08]'
+                        }`}
                         title="打开此图层属性配置"
                       >
                         <SlidersHorizontal className="w-3.5 h-3.5" />
                       </button>
 
-                      <div className="w-px h-3.5 bg-white/[0.06] mx-0.5" />
+                      <div className="w-px h-3.5 bg-zinc-200 dark:bg-white/[0.08] mx-0.5" />
 
                       {isBg ? (
-                        <span className="px-1 text-white/15" title="背景层已锁定顺序">
+                        <span className="px-1 text-zinc-400 dark:text-white/25" title="背景层已锁定顺序">
                           <Lock className="w-3 h-3" />
                         </span>
                       ) : (
@@ -286,7 +292,7 @@ export const ElementsControlTab: React.FC = () => {
                           )}
                         </>
                       )}
-                      <div className="w-px h-4 bg-white/[0.06] mx-1" />
+                      <div className="w-px h-4 bg-zinc-200 dark:bg-white/[0.08] mx-1" />
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -295,10 +301,11 @@ export const ElementsControlTab: React.FC = () => {
                           if (selectedElementId === el.id) setSelectedElementId(null);
                         }}
                         disabled={isBg}
-                        className={`p-1 rounded-md transition-colors ${isBg
-                          ? 'text-white/10 cursor-not-allowed'
-                          : 'text-white/30 hover:text-red-400 hover:bg-red-500/5'
-                          }`}
+                        className={`p-1 rounded-md transition-colors ${
+                          isBg
+                            ? 'text-zinc-300 dark:text-white/15 cursor-not-allowed'
+                            : 'text-zinc-500 dark:text-white/40 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10'
+                        }`}
                         title={isBg ? '背景层不可删除' : '删除图层'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
