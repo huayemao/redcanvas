@@ -153,15 +153,15 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
   const padding = element.artCardPadding ?? 14;
   const outerRadius = element.borderRadius ?? 22;
   const imgRadius = element.artCardImageRadius ?? 14;
-  const imgAspect = element.artCardImageAspect || '4:5';
+  const imgAspect = element.artCardImageAspect || '1:1';
   const aspectCss =
-    imgAspect === '1:1'
-      ? '1 / 1'
+    imgAspect === '4:5'
+      ? '4 / 5'
       : imgAspect === '3:4'
       ? '3 / 4'
       : imgAspect === '4:3'
       ? '4 / 3'
-      : '4 / 5';
+      : '1 / 1';
 
   const title = element.artCardTitle ?? preset.artCardTitle;
   const body = element.artCardBody ?? preset.artCardBody;
@@ -171,6 +171,10 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
   const footerCenter = element.artCardFooterCenter ?? preset.artCardFooterCenter;
   const footerRight = element.artCardFooterRight ?? preset.artCardFooterRight;
   const showGrain = element.artCardShowGrain !== false;
+  const grainUrl =
+    element.textureUrl !== undefined ? element.textureUrl : '/redcanvas/textures/retina-dust.png';
+  const grainOpacity = element.textureOpacity ?? 0.55;
+  const isLightCard = getColorLuminance(parseRgbColor(bgColor) || [40, 40, 40]) >= 0.45;
 
   const isDarkCanvas = effectiveBg
     ? getColorLuminance(parseRgbColor(effectiveBg) || [20, 20, 20]) < 0.45
@@ -208,18 +212,34 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         ...textInlines,
       }}
     >
-      {/* 复古卡纸微颗粒质感（SVG 噪点，导出零依赖且清晰） */}
-      {showGrain && !isFlat && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none opacity-[0.08] mix-blend-overlay"
-          style={{
-            backgroundImage:
-              'radial-gradient(rgba(255,255,255,0.6) 0.5px, transparent 0.5px), radial-gradient(rgba(0,0,0,0.6) 0.5px, transparent 0.5px)',
-            backgroundSize: '4px 4px',
-            backgroundPosition: '0 0, 2px 2px',
-          }}
-        />
+      {/* 真实 PNG 胶片/纸张颗粒质感（双通道明暗适配，覆盖卡纸与画面呈整体印刷感） */}
+      {showGrain && !isFlat && grainUrl && (
+        <>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none z-20"
+            style={{
+              backgroundImage: `url("${grainUrl}")`,
+              backgroundRepeat: 'repeat',
+              backgroundSize: '260px',
+              mixBlendMode: isLightCard ? 'multiply' : 'screen',
+              opacity: Math.min(1, grainOpacity * (isLightCard ? 0.55 : 0.72)),
+              filter: isLightCard ? 'invert(1) contrast(150%)' : 'contrast(135%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none z-20"
+            style={{
+              backgroundImage: `url("${grainUrl}")`,
+              backgroundRepeat: 'repeat',
+              backgroundSize: '260px',
+              mixBlendMode: 'overlay',
+              opacity: Math.min(1, grainOpacity * 0.45),
+              filter: 'contrast(120%)',
+            }}
+          />
+        </>
       )}
 
       {/* magazine 专属：卡片顶部装饰点 */}
@@ -367,11 +387,11 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
 
         {/* 5. 暖橘编辑卡 (editorial) */}
         {styleId === 'editorial' && (
-          <div className="grid grid-cols-12 gap-2 items-end pt-1">
-            <div className="col-span-6 text-[7.5px] leading-snug opacity-80 font-mono whitespace-pre-wrap">
+          <div className="grid grid-cols-2 gap-2 items-end pt-1">
+            <div className="text-[7.5px] leading-snug opacity-80 font-mono whitespace-pre-wrap">
               {body}
             </div>
-            <div className="col-span-6 text-right flex flex-col items-end justify-end">
+            <div className="text-right flex flex-col items-end justify-end">
               {meta && <span className="text-[6.5px] opacity-65 mb-0.5">{meta}</span>}
               <div className="font-serif font-black text-[18px] leading-[0.98] tracking-tight whitespace-pre-wrap">
                 {title}

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* zcool-xiaowei-latin-400-normal (FontSource CDN) */
 @font-face {
@@ -13,15 +14,25 @@
 
 :root {
   --xhs-red: #ff2442;
+  color-scheme: light;
+}
+
+html.dark {
   color-scheme: dark;
 }
 
 body {
   font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  background-color: #0a0a0a;
-  color: #ffffff;
+  background-color: #f5f5f7;
+  color: #1d1d1f;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark body {
+  background-color: #0a0a0a;
+  color: #ffffff;
 }
 
 .font-playfair { font-family: 'Playfair Display', serif; }

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { PlogElement } from '../types';
-import { CollageWidgetBlock } from '../components/plog/CollageWidgetBlock';
+import React, { useEffect, useState } from 'react';
+import { CollageLayoutId, PlogElement } from '../types';
+import { COLLAGE_LAYOUTS, CollageWidgetBlock } from '../components/plog/CollageWidgetBlock';
 import { CollageWidgetControls } from '../components/studio/CollageWidgetControls';
 import {
   WidgetStandaloneShell,
@@ -32,6 +32,14 @@ const INITIAL_COLLAGE: PlogElement = {
 export default function CollageSubAppPage() {
   const [element, setElement] = useState<PlogElement>(INITIAL_COLLAGE);
   const [themeStyle, setThemeStyle] = useState<ThemeStyleId>('default');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const layout = params.get('layout') as CollageLayoutId | null;
+    if (layout && (layout === 'custom' || COLLAGE_LAYOUTS.some((l) => l.id === layout))) {
+      setElement((prev) => ({ ...prev, collageLayout: layout }));
+    }
+  }, []);
   const [frame, setFrame] = useState<StandaloneFrameConfig>({
     bgType: 'color',
     bgColor: '#09090b',

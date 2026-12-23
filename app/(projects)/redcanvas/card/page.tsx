@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { PlogElement } from '../types';
-import { ArtCardWidgetBlock } from '../components/plog/ArtCardWidgetBlock';
+import React, { useEffect, useState } from 'react';
+import { ArtCardStyleId, PlogElement } from '../types';
+import { ART_CARD_PRESETS, ArtCardWidgetBlock } from '../components/plog/ArtCardWidgetBlock';
 import { ArtCardWidgetControls } from '../components/studio/ArtCardWidgetControls';
 import {
   WidgetStandaloneShell,
@@ -20,7 +20,7 @@ const INITIAL_CARD: PlogElement = {
   artCardStyle: 'poster',
   artCardPadding: 16,
   artCardImageRadius: 16,
-  artCardImageAspect: '4:5',
+  artCardImageAspect: '1:1',
   artCardShowGrain: true,
   imageUrl: '/screenshot.png',
   bgColor: '#262523',
@@ -33,6 +33,28 @@ const INITIAL_CARD: PlogElement = {
 export default function ArtCardSubAppPage() {
   const [element, setElement] = useState<PlogElement>(INITIAL_CARD);
   const [themeStyle, setThemeStyle] = useState<ThemeStyleId>('default');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const style = params.get('style') as ArtCardStyleId | null;
+    const preset = style ? ART_CARD_PRESETS.find((p) => p.id === style) : null;
+    if (preset) {
+      setElement((prev) => ({
+        ...prev,
+        artCardStyle: preset.id,
+        bgColor: preset.bgColor,
+        color: preset.color,
+        accentColor: preset.accentColor,
+        artCardTitle: preset.artCardTitle,
+        artCardBody: preset.artCardBody,
+        artCardMeta: preset.artCardMeta,
+        artCardTags: preset.artCardTags,
+        artCardFooterLeft: preset.artCardFooterLeft,
+        artCardFooterCenter: preset.artCardFooterCenter,
+        artCardFooterRight: preset.artCardFooterRight,
+      }));
+    }
+  }, []);
   const [frame, setFrame] = useState<StandaloneFrameConfig>({
     bgType: 'color',
     bgColor: '#09090b',

@@ -807,7 +807,7 @@ export const STUDIO_WIDGETS: StudioWidgetPreset[] = [
         artCardStyle: 'poster',
         artCardPadding: 14,
         artCardImageRadius: 14,
-        artCardImageAspect: '4:5',
+        artCardImageAspect: '1:1',
         artCardShowGrain: true,
         imageUrl: '/screenshot.png',
         bgColor: '#262523',

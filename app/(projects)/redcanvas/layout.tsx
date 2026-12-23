@@ -37,8 +37,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('redcanvas-theme');if(t==='dark'){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`,
+          }}
+        />
         <link rel="canonical" href={APP_CONFIG.baseUrl} />
         <link rel="dns-prefetch" href="https://fonts.loli.net" />
         <link rel="preconnect" href="https://fonts.loli.net" crossOrigin="anonymous" />

@@ -1774,7 +1774,7 @@ export const TemplateGallery: React.FC = () => {
               <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
                 <span className="text-[11px] font-bold text-white/75">支持独立子应用快速成图</span>
                 <Link
-                  href="/redcanvas/collage"
+                  href="/collage"
                   className="inline-flex items-center gap-1 text-[10px] font-black text-red-400 hover:text-red-300"
                 >
                   <span>打开拼图工坊</span>
@@ -1791,7 +1791,7 @@ export const TemplateGallery: React.FC = () => {
               <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
                 <span className="text-[11px] font-bold text-white/75">支持独立子应用快速成图</span>
                 <Link
-                  href="/redcanvas/card"
+                  href="/card"
                   className="inline-flex items-center gap-1 text-[10px] font-black text-red-400 hover:text-red-300"
                 >
                   <span>打开卡片工坊</span>

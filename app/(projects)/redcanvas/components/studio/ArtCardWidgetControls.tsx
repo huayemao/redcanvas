@@ -1,14 +1,26 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArtCardStyleId, PlogElement } from '../../types';
 import { ART_CARD_PRESETS } from '../plog/ArtCardWidgetBlock';
-import { Upload } from 'lucide-react';
+import {
+  buildPaletteStyled,
+  extractPaletteCandidates,
+  type PaletteCandidate,
+} from '../../lib/colorExtractor';
+import { Upload, Sparkles, Loader2 } from 'lucide-react';
 
 interface ArtCardWidgetControlsProps {
   element: PlogElement;
   onChange: (partial: Partial<PlogElement>) => void;
 }
+
+const CARD_PALETTE_TONES: Array<{ id: string; label: string }> = [
+  { id: 'balanced', label: '柔和复古' },
+  { id: 'dark', label: '深邃卡纸' },
+  { id: 'light', label: '浅色纸感' },
+  { id: 'raw', label: '图片原色' },
+];
 
 export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
   element,
@@ -18,9 +30,56 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
   const styleId: ArtCardStyleId = element.artCardStyle || 'poster';
   const currentPreset = ART_CARD_PRESETS.find((p) => p.id === styleId) || ART_CARD_PRESETS[1];
 
+  const [candidates, setCandidates] = useState<PaletteCandidate[]>([]);
+  const [selectedCandId, setSelectedCandId] = useState<string | null>(null);
+  const [paletteTone, setPaletteTone] = useState<string>('balanced');
+  const [isExtracting, setIsExtracting] = useState(false);
+
+  const applyCandidate = (cand: PaletteCandidate, toneId: string) => {
+    const palette = buildPaletteStyled(cand.dominant, cand.secondary, cand.accent, toneId);
+    setSelectedCandId(cand.candidateId);
+    onChange({
+      bgColor: palette.dominant,
+      color: palette.textPrimary,
+      accentColor: palette.accent,
+    });
+  };
+
+  const runExtractColors = async (imgUrl: string, autoApply: boolean) => {
+    if (!imgUrl) return;
+    setIsExtracting(true);
+    try {
+      const list = await extractPaletteCandidates(imgUrl);
+      // 优先展示图片提取出的候选（c 开头），最多取 6 个
+      const fromImage = list.filter((c) => c.candidateId.startsWith('c')).slice(0, 6);
+      const effective = fromImage.length > 0 ? fromImage : list.slice(0, 6);
+      setCandidates(effective);
+      if (autoApply && effective.length > 0) {
+        applyCandidate(effective[0], paletteTone);
+      }
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  // 当主图变化时静默提取候选色供一键选用
+  useEffect(() => {
+    const url = element.imageUrl || '/screenshot.png';
+    let cancelled = false;
+    extractPaletteCandidates(url).then((list) => {
+      if (cancelled) return;
+      const fromImage = list.filter((c) => c.candidateId.startsWith('c')).slice(0, 6);
+      setCandidates(fromImage.length > 0 ? fromImage : list.slice(0, 6));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [element.imageUrl]);
+
   const handleSelectStyle = (id: ArtCardStyleId) => {
     const preset = ART_CARD_PRESETS.find((p) => p.id === id);
     if (!preset) return;
+    setSelectedCandId(null);
     onChange({
       artCardStyle: id,
       bgColor: preset.bgColor,
@@ -42,7 +101,11 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       const url = String(reader.result || '');
-      if (url) onChange({ imageUrl: url });
+      if (url) {
+        onChange({ imageUrl: url });
+        // 上传新图后自动根据图片提取卡纸配色
+        void runExtractColors(url, true);
+      }
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -104,13 +167,13 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
           </button>
           <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
           <div className="flex items-center gap-1">
-            {(['4:5', '1:1', '3:4', '4:3'] as const).map((asp) => (
+            {(['1:1', '4:5', '3:4', '4:3'] as const).map((asp) => (
               <button
                 key={asp}
                 type="button"
                 onClick={() => onChange({ artCardImageAspect: asp })}
                 className={`px-2 py-1.5 rounded-lg text-[10px] font-mono font-bold ${
-                  (element.artCardImageAspect || '4:5') === asp
+                  (element.artCardImageAspect || '1:1') === asp
                     ? 'bg-white/20 text-white'
                     : 'bg-white/[0.04] text-white/50 hover:text-white'
                 }`}
@@ -179,8 +242,91 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
         </div>
       </div>
 
-      {/* 4. 卡纸配色 & 尺寸细节 */}
+      {/* 4. 图片智能提色 + 卡纸配色 & 尺寸细节 */}
       <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+        {/* 智能提取图片主色 */}
+        <div className="space-y-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-black text-white/60 uppercase tracking-widest flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-red-400" />
+              <span>根据图片提色</span>
+            </span>
+            <button
+              type="button"
+              disabled={isExtracting}
+              onClick={() => void runExtractColors(element.imageUrl || '/screenshot.png', true)}
+              className="px-2.5 py-1 rounded-lg bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-[10px] font-black inline-flex items-center gap-1 transition-colors"
+            >
+              {isExtracting ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Sparkles className="w-3 h-3" />
+              )}
+              <span>一键提色</span>
+            </button>
+          </div>
+
+          {/* 提色风格倾向 */}
+          <div className="grid grid-cols-4 gap-1">
+            {CARD_PALETTE_TONES.map((tone) => {
+              const active = paletteTone === tone.id;
+              return (
+                <button
+                  key={tone.id}
+                  type="button"
+                  onClick={() => {
+                    setPaletteTone(tone.id);
+                    const cur =
+                      candidates.find((c) => c.candidateId === selectedCandId) || candidates[0];
+                    if (cur) applyCandidate(cur, tone.id);
+                  }}
+                  className={`py-1 rounded-lg text-[10px] font-bold transition-all ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-white/[0.04] text-white/50 hover:text-white'
+                  }`}
+                >
+                  {tone.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 图片提取候选色块 */}
+          {candidates.length > 0 && (
+            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+              {candidates.map((cand) => {
+                const previewPalette = buildPaletteStyled(
+                  cand.dominant,
+                  cand.secondary,
+                  cand.accent,
+                  paletteTone
+                );
+                const active = selectedCandId === cand.candidateId;
+                return (
+                  <button
+                    key={cand.candidateId}
+                    type="button"
+                    onClick={() => applyCandidate(cand, paletteTone)}
+                    title={`${cand.candidateName} (${previewPalette.dominant})`}
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-bold transition-all ${
+                      active
+                        ? 'border-red-500 bg-red-500/15 text-white'
+                        : 'border-white/[0.08] bg-white/[0.03] text-white/65 hover:text-white hover:border-white/20'
+                    }`}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0"
+                      style={{ backgroundColor: previewPalette.dominant }}
+                    />
+                    <span>{cand.candidateName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         <div className="grid grid-cols-3 gap-2">
           {[
             { label: '卡纸底色', key: 'bgColor' as const, fallback: currentPreset.bgColor },
@@ -247,15 +393,68 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
           </div>
         </div>
 
-        <label className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06] cursor-pointer">
-          <span className="text-[11px] font-bold text-white/75">复古纸张微颗粒质感</span>
-          <input
-            type="checkbox"
-            checked={element.artCardShowGrain !== false}
-            onChange={(e) => onChange({ artCardShowGrain: e.target.checked })}
-            className="accent-red-500 w-4 h-4"
-          />
-        </label>
+        {/* 真实 PNG 纸张/胶片噪点质感选择 */}
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+              纸张/胶片噪点贴图
+            </span>
+            {element.artCardShowGrain !== false && (
+              <span className="text-[10px] font-mono text-white/50">
+                {Math.round((element.textureOpacity ?? 0.55) * 100)}%
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-1">
+            {[
+              { label: '无噪点', url: '' },
+              { label: '胶片颗粒', url: '/redcanvas/textures/retina-dust.png' },
+              { label: '纤维纸', url: '/redcanvas/textures/paper-fibers.png' },
+              { label: '自然原纸', url: '/redcanvas/textures/natural-paper.png' },
+              { label: '手工纸', url: '/redcanvas/textures/handmade-paper.png' },
+              { label: '磨砂砂质', url: '/redcanvas/textures/sandpaper.png' },
+            ].map((tex) => {
+              const curUrl =
+                element.artCardShowGrain === false
+                  ? ''
+                  : element.textureUrl !== undefined
+                  ? element.textureUrl
+                  : '/redcanvas/textures/retina-dust.png';
+              const active = curUrl === tex.url;
+              return (
+                <button
+                  key={tex.label}
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      artCardShowGrain: tex.url !== '',
+                      textureUrl: tex.url,
+                    })
+                  }
+                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
+                    active
+                      ? 'border-red-500 bg-red-500/15 text-white'
+                      : 'border-white/[0.08] bg-white/[0.03] text-white/55 hover:text-white'
+                  }`}
+                >
+                  {tex.label}
+                </button>
+              );
+            })}
+          </div>
+          {element.artCardShowGrain !== false &&
+            (element.textureUrl === undefined || element.textureUrl !== '') && (
+              <input
+                type="range"
+                min={0.1}
+                max={1}
+                step={0.05}
+                value={element.textureOpacity ?? 0.55}
+                onChange={(e) => onChange({ textureOpacity: Number(e.target.value) })}
+                className="w-full accent-red-500"
+              />
+            )}
+        </div>
       </div>
     </div>
   );

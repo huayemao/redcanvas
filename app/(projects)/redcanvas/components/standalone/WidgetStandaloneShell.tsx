@@ -94,9 +94,9 @@ export const WidgetStandaloneShell: React.FC<WidgetStandaloneShellProps> = ({
       <header className="sticky top-0 z-30 h-14 px-4 lg:px-6 border-b border-white/[0.08] bg-[#09090b]/90 backdrop-blur-xl flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
-            href="/redcanvas/app"
+            href="/store"
             className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-white/70 hover:text-white transition-colors"
-            title="返回完整编辑器"
+            title="返回子应用商店"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -112,7 +112,7 @@ export const WidgetStandaloneShell: React.FC<WidgetStandaloneShellProps> = ({
         {/* 子应用快捷切换 */}
         <nav className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.06]">
           <Link
-            href="/redcanvas/collage"
+            href="/collage"
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeApp === 'collage'
                 ? 'bg-red-500 text-white shadow-sm'
@@ -123,7 +123,7 @@ export const WidgetStandaloneShell: React.FC<WidgetStandaloneShellProps> = ({
             <span>拼图工坊</span>
           </Link>
           <Link
-            href="/redcanvas/card"
+            href="/card"
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeApp === 'card'
                 ? 'bg-red-500 text-white shadow-sm'
@@ -132,6 +132,12 @@ export const WidgetStandaloneShell: React.FC<WidgetStandaloneShellProps> = ({
           >
             <CreditCard className="w-3.5 h-3.5" />
             <span>收藏卡片</span>
+          </Link>
+          <Link
+            href="/app"
+            className="px-3 py-1.5 rounded-lg text-xs font-bold text-white/55 hover:text-white transition-all"
+          >
+            完整编辑器
           </Link>
         </nav>
 
