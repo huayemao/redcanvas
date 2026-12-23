@@ -290,18 +290,6 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         />
       )}
 
-      {/* magazine 专属：卡片顶部装饰点 */}
-      {styleId === 'magazine' && (
-        <div className="relative z-10 flex items-center justify-between px-1 pb-2 opacity-60">
-          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: textColor }} />
-          <div className="flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: textColor }} />
-            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: textColor }} />
-            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: textColor }} />
-          </div>
-        </div>
-      )}
-
       {/* 上部照片视口 */}
       <div
         className="relative z-10 w-full overflow-hidden shrink-0"
@@ -383,22 +371,8 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         {/* 3. 复古社交动态卡 (social) */}
         {styleId === 'social' && (
           <div className="space-y-2">
-            {/* 点赞 / 评论 / 分页点 / 收藏 */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current">
-                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                </svg>
-                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 stroke-current fill-none" strokeWidth="2">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                </svg>
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                <span className="w-1 h-1 rounded-full bg-current opacity-40" />
-                <span className="w-1 h-1 rounded-full bg-current opacity-40" />
-                <span className="w-1 h-1 rounded-full bg-current opacity-40" />
-              </div>
+            {/* 书签图标 */}
+            <div className="flex items-center justify-end">
               <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current">
                 <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z" />
               </svg>
@@ -417,18 +391,23 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
               isFlat={isFlat}
               className="text-[8.5px] leading-relaxed opacity-85"
             />
-            <div className="flex items-center gap-2 pt-1 text-[7.5px] opacity-65">
-              {footerLeft && (
-                <span className="px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${subtleLine}` }}>
-                  {footerLeft}
-                </span>
-              )}
-              {footerRight && (
-                <span className="px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${subtleLine}` }}>
-                  {footerRight}
-                </span>
-              )}
-            </div>
+            {meta && (
+              <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[7.5px] opacity-65">
+                {meta
+                  .split(/\s*[·|]\s*/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .map((part, i) => (
+                    <span
+                      key={i}
+                      className="px-1.5 py-0.5 rounded-full"
+                      style={{ border: `1px solid ${subtleLine}` }}
+                    >
+                      {part}
+                    </span>
+                  ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -494,16 +473,6 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
                 isFlat={isFlat}
                 className="text-[9.5px] leading-relaxed font-serif text-center opacity-90"
               />
-              {/* 中央金色古典徽章 */}
-              <div
-                className="absolute w-11 h-11 rounded-full flex items-center justify-center pointer-events-none"
-                style={{ backgroundColor: accentColor, opacity: 0.92 }}
-              >
-                <svg viewBox="0 0 36 22" className="w-7 h-4" fill={bgColor}>
-                  <path d="M18 1C9.5 1 2.8 6.5 1 11c1.8 4.5 8.5 10 17 10s15.2-5.5 17-10C33.2 6.5 26.5 1 18 1zm0 15.5c-3 0-5.5-2.5-5.5-5.5S15 5.5 18 5.5s5.5 2.5 5.5 5.5-2.5 5.5-5.5 5.5z" />
-                  <circle cx="18" cy="11" r="2.6" fill={accentColor} />
-                </svg>
-              </div>
             </div>
             {meta && (
               <div className="text-center text-[7.5px] tracking-[0.2em] opacity-70">

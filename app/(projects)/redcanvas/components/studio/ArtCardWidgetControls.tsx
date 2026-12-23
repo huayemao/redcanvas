@@ -8,7 +8,8 @@ import {
   extractPaletteCandidates,
   type PaletteCandidate,
 } from '../../lib/colorExtractor';
-import { Upload, Sparkles, Loader2 } from 'lucide-react';
+import { ImagePickerField } from './ImagePickerField';
+import { Sparkles, Loader2 } from 'lucide-react';
 
 interface ArtCardWidgetControlsProps {
   element: PlogElement;
@@ -42,7 +43,6 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
   element,
   onChange,
 }) => {
-  const fileRef = useRef<HTMLInputElement>(null);
   const bodyAreaRef = useRef<HTMLTextAreaElement>(null);
   const styleId: ArtCardStyleId = element.artCardStyle || 'poster';
   const currentPreset = ART_CARD_PRESETS.find((p) => p.id === styleId) || ART_CARD_PRESETS[1];
@@ -116,23 +116,16 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
     onChange({ artCardStyle: id });
   };
 
-  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const url = String(reader.result || '');
-      if (url) {
-        onChange({ imageUrl: url });
-        // 上传新图后自动根据图片提取卡纸配色
-        void runExtractColors(url, true);
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-
   const tagsText = (element.artCardTags ?? currentPreset.artCardTags).join(', ');
+  const [tagsRaw, setTagsRaw] = useState<string>(tagsText);
+  const [isEditingTags, setIsEditingTags] = useState(false);
+
+  // 仅在未聚焦编辑或切换元素时同步外部 tags，避免移动端/桌面端输入英文逗号时被立即过滤吃掉
+  useEffect(() => {
+    if (!isEditingTags) {
+      setTagsRaw(tagsText);
+    }
+  }, [element.id, tagsText, isEditingTags]);
 
   return (
     <div className="space-y-4">
@@ -169,28 +162,19 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
         </div>
       </div>
 
-      {/* 2. 主图上传 */}
+      {/* 2. 主图选择器（复用项目 ImagePickerField：缩略图预览 / 拖放替换 / URL 输入） */}
       <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-          卡片主图
-        </label>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="flex-1 py-2 px-3 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>上传主图</span>
-          </button>
-          <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+            卡片主图
+          </label>
           <div className="flex items-center gap-1">
             {(['1:1', '4:5', '3:4', '4:3'] as const).map((asp) => (
               <button
                 key={asp}
                 type="button"
                 onClick={() => onChange({ artCardImageAspect: asp })}
-                className={`px-2 py-1.5 rounded-lg text-[10px] font-mono font-bold ${
+                className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold ${
                   (element.artCardImageAspect || '1:1') === asp
                     ? 'bg-white/20 text-white'
                     : 'bg-white/[0.04] text-white/50 hover:text-white'
@@ -201,6 +185,14 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
             ))}
           </div>
         </div>
+        <ImagePickerField
+          value={element.imageUrl || ''}
+          placeholder="/screenshot.png 或 https://..."
+          onChange={(url) => onChange({ imageUrl: url })}
+          onFileLoaded={(url) => {
+            void runExtractColors(url, true);
+          }}
+        />
       </div>
 
       {/* 3. 文案内容 */}
@@ -273,18 +265,28 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
 
         {(styleId === 'poster' || styleId === 'magazine') && (
           <div>
-            <span className="block text-[10px] text-white/45 mb-1">胶囊标签（英文逗号分隔）</span>
+            <span className="block text-[10px] text-white/45 mb-1">胶囊标签（英文/中文逗号分隔）</span>
             <input
               type="text"
-              value={tagsText}
-              onChange={(e) =>
+              value={isEditingTags ? tagsRaw : tagsText}
+              onFocus={() => {
+                setTagsRaw(tagsText);
+                setIsEditingTags(true);
+              }}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setTagsRaw(raw);
                 onChange({
-                  artCardTags: e.target.value
-                    .split(/[,，]/)
+                  artCardTags: raw
+                    .split(/[,，、]/)
                     .map((s) => s.trim())
                     .filter(Boolean),
-                })
-              }
+                });
+              }}
+              onBlur={() => {
+                setIsEditingTags(false);
+              }}
+              placeholder="例如：标签1, 标签2, 标签3"
               className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs focus:outline-none focus:border-white/25"
             />
           </div>
