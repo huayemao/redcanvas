@@ -9,6 +9,7 @@ import {
 } from '../types';
 import { getEffectiveExportName } from '../lib/namingUtils';
 import { MAX_ELEMENT_SIZE_PCT } from '../lib/elementBounds';
+import type { ThemeStyleId } from '../lib/themeStyle';
 import { extractDominantColors, extractPaletteCandidates, buildPaletteStyled, PALETTE_STYLES, PaletteCandidate } from '../lib/colorExtractor';
 import { sanitizeSnapshotForExport } from '../lib/configPack';
 
@@ -181,6 +182,7 @@ export interface StudioState {
   textureBlendMode?: 'overlay' | 'soft-light' | 'multiply' | 'screen' | 'normal';
   textureTarget?: 'all' | 'bg';
   textureSize?: number;
+  themeStyle: ThemeStyleId;
   autoColorEnabled: boolean;
   extractedColors: ExtractedColors | null;
   paletteCandidates: PaletteCandidate[];
@@ -233,6 +235,7 @@ export interface StudioState {
   setTextureBlendMode: (mode: 'overlay' | 'soft-light' | 'multiply' | 'screen' | 'normal') => void;
   setTextureTarget: (target: 'all' | 'bg') => void;
   setTextureSize: (size: number) => void;
+  setThemeStyle: (style: ThemeStyleId) => void;
   setAutoColorEnabled: (enabled: boolean) => void;
   autoExtractColors: (imageSrc: string) => Promise<void>;
   /** 切换主色候选（主变体）—— 从图片提取的不同 dominant */
@@ -347,6 +350,7 @@ const PAGE_FIELDS = [
   'templateId', 'aspectRatio', 'customWidth', 'customHeight',
   'bgType', 'bgColor', 'gradientStart', 'gradientEnd',
   'bgTexture', 'textureOpacity', 'textureBlendMode', 'textureTarget', 'textureSize',
+  'themeStyle',
   'autoColorEnabled', 'extractedColors', 'paletteCandidates',
   'selectedCandidateId', 'selectedStyleId',
   'images', 'imageAspectRatio', 'imageScale', 'showDeviceFrame', 'deviceType',
@@ -456,6 +460,7 @@ function sanitizePageData(raw: unknown, fb: StudioPageFields): StudioPageFields 
     textureBlendMode: pick<'normal' | 'overlay' | 'soft-light' | 'multiply' | 'screen'>('textureBlendMode', fb.textureBlendMode ?? 'normal'),
     textureTarget: pick<'all' | 'bg'>('textureTarget', fb.textureTarget ?? 'all'),
     textureSize: asNumber('textureSize', fb.textureSize ?? 320),
+    themeStyle: pick<ThemeStyleId>('themeStyle', fb.themeStyle ?? 'default'),
     autoColorEnabled: asBool('autoColorEnabled', fb.autoColorEnabled),
     extractedColors: asNullableObj<ExtractedColors>('extractedColors'),
     paletteCandidates: asArray('paletteCandidates', fb.paletteCandidates),
@@ -491,6 +496,7 @@ const INITIAL_PAGE_FIELDS: StudioPageFields = {
   textureBlendMode: 'normal',
   textureTarget: 'all',
   textureSize: 320,
+  themeStyle: 'default',
   autoColorEnabled: true,
   extractedColors: null,
   paletteCandidates: [],
@@ -649,6 +655,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         ),
       });
     }
+    get().captureCurrentPage();
+  },
+  setThemeStyle: (themeStyle) => {
+    set({ themeStyle });
     get().captureCurrentPage();
   },
   setTextureSize: (textureSize) => {
@@ -1728,6 +1738,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       bgColor: base?.bgColor ?? '#c9d1d9',
       gradientStart: base?.gradientStart ?? '#cbd5e1',
       gradientEnd: base?.gradientEnd ?? '#94a3b8',
+      themeStyle: base?.themeStyle ?? 'default',
       autoColorEnabled: base?.autoColorEnabled ?? true,
       extractedColors: base?.extractedColors ?? null,
       paletteCandidates: base?.paletteCandidates ?? [],

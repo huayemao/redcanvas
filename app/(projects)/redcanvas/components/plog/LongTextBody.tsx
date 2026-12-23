@@ -11,6 +11,12 @@ import {
   parseRgbColor,
   getColorLuminance,
 } from '../../lib/svgRecolor';
+import {
+  isSubtleBorderColor,
+  resolveFlatInkColor,
+  themeShadow,
+  type ThemeStyleId,
+} from '../../lib/themeStyle';
 
 // ============================================================================
 //  LongTextBody：负责"长文字 + Markdown + 智能配色 + 默认融入背景"
@@ -28,6 +34,7 @@ interface LongTextBodyProps {
   renderedMd: string;
   effectiveBg?: string;
   canvasTextColor?: string;
+  themeStyle?: ThemeStyleId;
 }
 
 export const LongTextBody: React.FC<LongTextBodyProps> = ({
@@ -38,6 +45,7 @@ export const LongTextBody: React.FC<LongTextBodyProps> = ({
   renderedMd,
   effectiveBg,
   canvasTextColor,
+  themeStyle = 'default',
 }) => {
   const bodyRef = React.useRef<HTMLDivElement>(null);
   // 记录"上次写入 DOM 的 Markdown 内容"。
@@ -78,7 +86,16 @@ export const LongTextBody: React.FC<LongTextBodyProps> = ({
       let node: Node | null;
       while ((node = walker.nextNode())) {
         const el = node as HTMLElement;
-        if (el.tagName === 'A' || el.tagName === 'CODE' || el.tagName === 'PRE') continue;
+        if (
+          el.tagName === 'A' ||
+          el.tagName === 'CODE' ||
+          el.tagName === 'PRE' ||
+          el.classList.contains('rc-color') ||
+          el.classList.contains('rc-hl-custom') ||
+          el.classList.contains('rc-accent')
+        ) {
+          continue;
+        }
         const computed = window.getComputedStyle(el);
         const weight = computed.fontWeight;
         const isBold = weight === 'bold' || weight === 'bolder' || (parseInt(weight, 10) >= 600);
@@ -140,30 +157,56 @@ export const LongTextBody: React.FC<LongTextBodyProps> = ({
     ? mixColorAlpha(effColor, 0.04)
     : 'rgba(128, 128, 128, 0.04)';
 
-  // —— 是否"卡片模式"：仅用户显式给了 bgColor 才算卡片（没给则融入背景，不画外壳）
-  const isCardMode = !!element.bgColor;
+  // —— 是否"卡片/边框模式"：设置 bgColor 或显式设置 borderWidth > 0 时渲染外壳
+  const isFlat = themeStyle === 'flat';
+  const hasBg = !!element.bgColor && element.bgColor !== 'transparent';
+  const hasBorder = (element.borderWidth ?? 0) > 0;
+  const isCardMode = hasBg || hasBorder;
+  const flatInk = resolveFlatInkColor(isDarkBg);
 
   const shellStyle: React.CSSProperties = {};
   if (isCardMode) {
-    shellStyle.background = element.bgColor;
-    shellStyle.borderRadius = `${element.borderRadius ?? 16}px`;
-    shellStyle.boxShadow = shadowOf(element.shadowLevel ?? 1);
+    if (hasBg) {
+      shellStyle.background = element.bgColor;
+    }
+    shellStyle.borderRadius = `${element.borderRadius ?? (isFlat ? 12 : 16)}px`;
+    shellStyle.boxShadow = themeShadow(themeStyle, shadowOf(element.shadowLevel ?? (hasBg ? 1 : 0)));
+
+    if (hasBorder) {
+      const strokeColor =
+        isFlat && isSubtleBorderColor(element.borderColor)
+          ? flatInk
+          : element.borderColor || (isDarkBg ? 'rgba(255,255,255,0.22)' : 'rgba(24,24,27,0.18)');
+      shellStyle.border = `${element.borderWidth}px solid ${strokeColor}`;
+    } else if (isFlat && hasBg) {
+      // 扁平风下有底色的卡片自动加清晰实线描边
+      shellStyle.border = `2px solid ${flatInk}`;
+    }
   }
 
   const shellPad = isCardMode ? 'px-4 py-3' : 'py-1';
   const shellRadius = isCardMode ? 'rounded-2xl' : '';
 
+  const hlBg = isFlat
+    ? mixColorAlpha(accent, 0.85)
+    : mixColorAlpha(accent, 0.28);
+  const hlColor = isFlat
+    ? (getColorLuminance(parseRgbColor(accent) || [37, 99, 235]) > 0.55 ? '#111827' : '#ffffff')
+    : 'inherit';
+
   // 注入 CSS var，让 Markdown prose 子元素能拿到语义色
   // --lt-line-height：用户调整的行高倍数；未设时由内层段落类 fallback 到 1.625（原 leading-relaxed）
   const cssVars = {
     '--lt-color': effColor || 'inherit',
-    '--lt-accent': accent,            // 链接
+    '--lt-accent': accent,            // 链接 / ::强调色::
     '--lt-emphasis': emphasis,        // 加粗关键词 / 所有粗体专属强调色
     '--lt-primary-muted': primaryMuted, // 引用边框 / 装饰线
     '--lt-hr-color': hrColor,           // 分隔线专用色（微透发丝，克制不突兀）
-    '--lt-table-border': tableBorder,   // 表格网格框线
+    '--lt-table-border': isFlat ? flatInk : tableBorder,   // 表格网格框线
     '--lt-table-header-bg': tableHeaderBg, // 表头背景微高亮
     '--lt-table-stripe-bg': tableStripeBg, // 偶数行轻微斑马纹
+    '--lt-hl-bg': hlBg,
+    '--lt-hl-color': hlColor,
     '--lt-line-height': element.lineHeight !== undefined ? String(element.lineHeight) : undefined,
   } as React.CSSProperties;
 
@@ -195,6 +238,9 @@ export const LongTextBody: React.FC<LongTextBodyProps> = ({
     '[&_pre]:rounded-xl [&_pre]:p-3 [&_pre]:text-xs [&_pre]:bg-white/10 [&_pre]:overflow-auto',
     // 链接：accent（高饱和强调，仅留给超链接）
     '[&_a]:underline [&_a]:decoration-[var(--lt-primary-muted)] [&_a]:underline-offset-2 [&_a]:text-[var(--lt-accent)] [&_a:hover]:decoration-[var(--lt-accent)]',
+    // 快捷荧光高亮与强调色语法（==高亮== / ==高亮=={#hex} / ::强调色::）
+    '[&_mark.rc-hl]:px-1.5 [&_mark.rc-hl]:py-0.5 [&_mark.rc-hl]:rounded-[4px] [&_mark.rc-hl:not(.rc-hl-custom)]:bg-[var(--lt-hl-bg)] [&_mark.rc-hl:not(.rc-hl-custom)]:text-[var(--lt-hl-color)]',
+    '[&_.rc-accent]:text-[var(--lt-accent)] [&_.rc-accent]:font-bold',
     // 粗体色彩统一特性：只要最终样式是粗体（strong、b、各级标题、th表头、font-bold等），就统一应用 emphasis 语义色
     '[&_strong]:text-[var(--lt-emphasis)]',
     '[&_b]:text-[var(--lt-emphasis)]',

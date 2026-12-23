@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { PlogElement as PlogElementType, ExtractedColors } from '../../../types';
 import { LongTextBody } from '../LongTextBody';
 import { mdRenderer, ensureMathBlockParagraph } from '../mathRender';
+import type { ThemeStyleId } from '../../../lib/themeStyle';
 
 interface TextElementBlockProps {
   element: PlogElementType;
@@ -12,6 +13,7 @@ interface TextElementBlockProps {
   extractedColors: ExtractedColors | null;
   effectiveBg: string;
   canvasTextColor: string;
+  themeStyle?: ThemeStyleId;
 }
 
 export const TextElementBlock: React.FC<TextElementBlockProps> = ({
@@ -21,6 +23,7 @@ export const TextElementBlock: React.FC<TextElementBlockProps> = ({
   extractedColors,
   effectiveBg,
   canvasTextColor,
+  themeStyle = 'default',
 }) => {
   const renderedMd = useMemo(() => {
     if (!(element.markdownEnabled ?? true)) return '';
@@ -42,6 +45,7 @@ export const TextElementBlock: React.FC<TextElementBlockProps> = ({
       renderedMd={renderedMd}
       effectiveBg={effectiveBg}
       canvasTextColor={canvasTextColor}
+      themeStyle={themeStyle}
     />
   );
 };

@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { PlogElement as PlogElementType } from '../../types';
 import { resolveFontClass } from './elementUtils';
+import type { ThemeStyleId } from '../../lib/themeStyle';
 
 // ============================================================================
 //  TimestampBlock：复合时间戳控件
@@ -14,6 +15,7 @@ interface TimestampBlockProps {
   element: PlogElementType;
   fontClassName: string;
   textInlines: React.CSSProperties;
+  themeStyle?: ThemeStyleId;
 }
 
 const WEEKDAY_CN = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
@@ -24,7 +26,9 @@ export const TimestampBlock: React.FC<TimestampBlockProps> = ({
   element,
   fontClassName,
   textInlines,
+  themeStyle = 'default',
 }) => {
+  const isFlat = themeStyle === 'flat';
   const date = useMemo(() => {
     const raw = (element.content || '').trim();
     if (!raw) return new Date();
@@ -56,10 +60,16 @@ export const TimestampBlock: React.FC<TimestampBlockProps> = ({
         style={{ color: textColor, ...textInlines }}
       >
         <div
-          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black w-max shadow-sm"
-          style={{ backgroundColor: accentColor, color: '#ffffff' }}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black w-max ${
+            isFlat ? '' : 'shadow-sm'
+          }`}
+          style={{
+            backgroundColor: accentColor,
+            color: '#ffffff',
+            border: isFlat ? `1.5px solid ${textColor}` : undefined,
+          }}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+          <span className={`w-1.5 h-1.5 rounded-full bg-white ${isFlat ? '' : 'animate-pulse'}`} />
           <span className="tracking-wider">{subText || 'REC · DAILY'}</span>
         </div>
         <div className="flex items-baseline gap-2 leading-none">

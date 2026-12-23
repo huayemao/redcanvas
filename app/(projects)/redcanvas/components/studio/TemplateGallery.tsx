@@ -48,6 +48,7 @@ import {
   WidgetCategory,
 } from './widgetsConfig';
 import { CanvasSizeControl } from './CanvasSizeControl';
+import { BackgroundStyleFields } from './BackgroundStyleFields';
 import { resolveCanvasLogicalSize } from '../../lib/canvasSize';
 import { clampElementPositionByEstimate } from '../../lib/elementBounds';
 
@@ -200,12 +201,12 @@ export const TemplateGallery: React.FC = () => {
                 {selectedElement.type === 'timestamp'
                   ? '时间戳控件'
                   : selectedElement.type === 'headline'
-                  ? '主副标题控件'
-                  : selectedElement.type === 'stack'
-                  ? '层叠相卡控件'
-                  : selectedElement.type === 'device'
-                  ? '设备样机控件'
-                  : '便签卡片控件'}
+                    ? '主副标题控件'
+                    : selectedElement.type === 'stack'
+                      ? '层叠相卡控件'
+                      : selectedElement.type === 'device'
+                        ? '设备样机控件'
+                        : '便签卡片控件'}
               </span>
               <button
                 onClick={() => {
@@ -241,11 +242,10 @@ export const TemplateGallery: React.FC = () => {
                     <button
                       key={style.id}
                       onClick={() => updateSelected({ timestampStyle: style.id })}
-                      className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all text-center border ${
-                        (selectedElement.timestampStyle || 'magazine') === style.id
-                          ? 'bg-white text-black border-white shadow-md'
-                          : 'bg-white/[0.03] text-white/60 border-white/[0.06] hover:bg-white/[0.06] hover:text-white'
-                      }`}
+                      className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all text-center border ${(selectedElement.timestampStyle || 'magazine') === style.id
+                        ? 'bg-white text-black border-white shadow-md'
+                        : 'bg-white/[0.03] text-white/60 border-white/[0.06] hover:bg-white/[0.06] hover:text-white'
+                        }`}
                     >
                       {style.label}
                     </button>
@@ -284,8 +284,8 @@ export const TemplateGallery: React.FC = () => {
                     selectedElement.timestampStyle === 'checkin'
                       ? '例：REC · DAILY'
                       : selectedElement.timestampStyle === 'polaroid'
-                      ? '例：PHOTO LOG'
-                      : '例：WEEKEND VIBE'
+                        ? '例：PHOTO LOG'
+                        : '例：WEEKEND VIBE'
                   }
                   onChange={(e) => updateSelected({ subText: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/90 text-xs focus:outline-none focus:border-red-500/50"
@@ -299,11 +299,10 @@ export const TemplateGallery: React.FC = () => {
                   onClick={() =>
                     updateSelected({ showYear: selectedElement.showYear === false ? true : false })
                   }
-                  className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${
-                    selectedElement.showYear !== false
-                      ? 'border-white/30 bg-white/[0.08] text-white'
-                      : 'border-white/[0.06] bg-white/[0.02] text-white/40'
-                  }`}
+                  className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${selectedElement.showYear !== false
+                    ? 'border-white/30 bg-white/[0.08] text-white'
+                    : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                    }`}
                 >
                   <span>显示年份</span>
                   <span className={`w-2 h-2 rounded-full ${selectedElement.showYear !== false ? 'bg-emerald-400' : 'bg-white/20'}`} />
@@ -316,11 +315,10 @@ export const TemplateGallery: React.FC = () => {
                       showWeekday: selectedElement.showWeekday === false ? true : false,
                     })
                   }
-                  className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${
-                    selectedElement.showWeekday !== false
-                      ? 'border-white/30 bg-white/[0.08] text-white'
-                      : 'border-white/[0.06] bg-white/[0.02] text-white/40'
-                  }`}
+                  className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${selectedElement.showWeekday !== false
+                    ? 'border-white/30 bg-white/[0.08] text-white'
+                    : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                    }`}
                 >
                   <span>显示星期</span>
                   <span className={`w-2 h-2 rounded-full ${selectedElement.showWeekday !== false ? 'bg-emerald-400' : 'bg-white/20'}`} />
@@ -439,18 +437,17 @@ export const TemplateGallery: React.FC = () => {
                         align === 'left'
                           ? AlignLeft
                           : align === 'center'
-                          ? AlignCenter
-                          : AlignRight;
+                            ? AlignCenter
+                            : AlignRight;
                       return (
                         <button
                           key={align}
                           type="button"
                           onClick={() => updateSelected({ textAlign: align })}
-                          className={`flex-1 py-1 rounded-lg flex items-center justify-center transition-all ${
-                            (selectedElement.textAlign || 'left') === align
-                              ? 'bg-white text-black shadow'
-                              : 'text-white/40 hover:text-white'
-                          }`}
+                          className={`flex-1 py-1 rounded-lg flex items-center justify-center transition-all ${(selectedElement.textAlign || 'left') === align
+                            ? 'bg-white text-black shadow'
+                            : 'text-white/40 hover:text-white'
+                            }`}
                         >
                           <Icon className="w-3.5 h-3.5" />
                         </button>
@@ -468,11 +465,10 @@ export const TemplateGallery: React.FC = () => {
                     onClick={() =>
                       updateSelected({ showLine: selectedElement.showLine === false ? true : false })
                     }
-                    className={`w-full py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${
-                      selectedElement.showLine !== false
-                        ? 'border-white/30 bg-white/[0.08] text-white'
-                        : 'border-white/[0.06] bg-white/[0.02] text-white/40'
-                    }`}
+                    className={`w-full py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${selectedElement.showLine !== false
+                      ? 'border-white/30 bg-white/[0.08] text-white'
+                      : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                      }`}
                   >
                     <span>装饰细线</span>
                     <span className={`w-2 h-2 rounded-full ${selectedElement.showLine !== false ? 'bg-emerald-400' : 'bg-white/20'}`} />
@@ -726,11 +722,10 @@ export const TemplateGallery: React.FC = () => {
                       key={st.id}
                       type="button"
                       onClick={() => updateSelected({ stackStyle: st.id as any })}
-                      className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all text-center border ${
-                        (selectedElement.stackStyle || 'fan') === st.id
-                          ? 'bg-white text-black border-white shadow-md'
-                          : 'bg-white/[0.03] text-white/60 border-white/[0.06] hover:bg-white/[0.06] hover:text-white'
-                      }`}
+                      className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all text-center border ${(selectedElement.stackStyle || 'fan') === st.id
+                        ? 'bg-white text-black border-white shadow-md'
+                        : 'bg-white/[0.03] text-white/60 border-white/[0.06] hover:bg-white/[0.06] hover:text-white'
+                        }`}
                     >
                       {st.label}
                     </button>
@@ -792,11 +787,10 @@ export const TemplateGallery: React.FC = () => {
                       key={asp}
                       type="button"
                       onClick={() => updateSelected({ stackCardAspect: asp })}
-                      className={`py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                        (selectedElement.stackCardAspect || '3:4') === asp
-                          ? 'bg-white text-black border-white shadow'
-                          : 'bg-white/[0.03] text-white/50 border-white/[0.06] hover:bg-white/[0.06] hover:text-white'
-                      }`}
+                      className={`py-1.5 rounded-xl text-xs font-bold transition-all border ${(selectedElement.stackCardAspect || '3:4') === asp
+                        ? 'bg-white text-black border-white shadow'
+                        : 'bg-white/[0.03] text-white/50 border-white/[0.06] hover:bg-white/[0.06] hover:text-white'
+                        }`}
                     >
                       {asp}
                     </button>
@@ -882,17 +876,15 @@ export const TemplateGallery: React.FC = () => {
                         showCountBadge: selectedElement.showCountBadge === false ? true : false,
                       })
                     }
-                    className={`w-full py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${
-                      selectedElement.showCountBadge !== false
-                        ? 'border-white/30 bg-white/[0.08] text-white'
-                        : 'border-white/[0.06] bg-white/[0.02] text-white/40'
-                    }`}
+                    className={`w-full py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between ${selectedElement.showCountBadge !== false
+                      ? 'border-white/30 bg-white/[0.08] text-white'
+                      : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                      }`}
                   >
                     <span>张数胶囊</span>
                     <span
-                      className={`w-2 h-2 rounded-full ${
-                        selectedElement.showCountBadge !== false ? 'bg-emerald-400' : 'bg-white/20'
-                      }`}
+                      className={`w-2 h-2 rounded-full ${selectedElement.showCountBadge !== false ? 'bg-emerald-400' : 'bg-white/20'
+                        }`}
                     />
                   </button>
                 </div>
@@ -945,8 +937,8 @@ export const TemplateGallery: React.FC = () => {
               selectedElement.deviceShowStatusBar !== undefined
                 ? selectedElement.deviceShowStatusBar
                 : selectedElement.deviceStatusBarMode !== undefined
-                ? selectedElement.deviceStatusBarMode !== 'off'
-                : curModel === 'iphone-pro' || curModel === 'ipad-pro';
+                  ? selectedElement.deviceStatusBarMode !== 'off'
+                  : curModel === 'iphone-pro' || curModel === 'ipad-pro';
             const curBgMode: 'auto' | 'custom' =
               selectedElement.deviceScreenBgMode ||
               (selectedElement.deviceScreenBg && selectedElement.deviceScreenBg !== 'transparent'
@@ -956,8 +948,8 @@ export const TemplateGallery: React.FC = () => {
               selectedElement.deviceStatusTheme && selectedElement.deviceScreenBgMode !== undefined
                 ? selectedElement.deviceStatusTheme
                 : selectedElement.deviceStatusTheme === 'light'
-                ? 'light'
-                : 'auto';
+                  ? 'light'
+                  : 'auto';
 
             const autoRecommendedBg = deviceBgInfo?.recommended || '#f4f4f6';
             const activeScreenBg =
@@ -1000,18 +992,18 @@ export const TemplateGallery: React.FC = () => {
                 nextModel === 'iphone-pro'
                   ? 46
                   : nextModel === 'ipad-pro'
-                  ? 58
-                  : 82;
+                    ? 58
+                    : 82;
               const nextName =
                 nextModel === 'iphone-pro'
                   ? 'iPhone 16 Pro 样机'
                   : nextModel === 'macbook-pro'
-                  ? 'MacBook Pro 样机'
-                  : nextModel === 'ipad-pro'
-                  ? 'iPad Pro 样机'
-                  : nextModel === 'studio-display'
-                  ? 'Studio Display 样机'
-                  : 'macOS 质感窗口';
+                    ? 'MacBook Pro 样机'
+                    : nextModel === 'ipad-pro'
+                      ? 'iPad Pro 样机'
+                      : nextModel === 'studio-display'
+                        ? 'Studio Display 样机'
+                        : 'macOS 质感窗口';
               updateSelected({
                 deviceModel: nextModel,
                 content: nextName,
@@ -1030,8 +1022,8 @@ export const TemplateGallery: React.FC = () => {
                 nextOri === 'landscape'
                   ? 82
                   : curModel === 'iphone-pro'
-                  ? 46
-                  : 58;
+                    ? 46
+                    : 58;
               updateSelected({
                 deviceOrientation: nextOri,
                 widthPct: targetW,
@@ -1043,8 +1035,8 @@ export const TemplateGallery: React.FC = () => {
               curModel === 'iphone-pro'
                 ? '灵动岛 Dynamic Island'
                 : curModel === 'macbook-pro'
-                ? '摄像头刘海 Notch'
-                : '居中域名地址栏';
+                  ? '摄像头刘海 Notch'
+                  : '居中域名地址栏';
 
             return (
               <div className="space-y-4">
@@ -1078,11 +1070,10 @@ export const TemplateGallery: React.FC = () => {
                       const file = e.dataTransfer.files?.[0];
                       if (file) applyDeviceFile(file);
                     }}
-                    className={`flex items-center gap-3 p-2.5 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${
-                      deviceDragOver
-                        ? 'border-red-400 bg-red-500/10'
-                        : 'border-white/[0.12] bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04]'
-                    }`}
+                    className={`flex items-center gap-3 p-2.5 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${deviceDragOver
+                      ? 'border-red-400 bg-red-500/10'
+                      : 'border-white/[0.12] bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.04]'
+                      }`}
                   >
                     <div className="w-12 h-14 rounded-xl overflow-hidden bg-neutral-900 border border-white/10 shrink-0 flex items-center justify-center">
                       {selectedElement.imageUrl ? (
@@ -1150,11 +1141,10 @@ export const TemplateGallery: React.FC = () => {
                             key={img.id}
                             type="button"
                             onClick={() => updateSelected({ imageUrl: img.url })}
-                            className={`w-8 h-8 rounded-lg overflow-hidden border shrink-0 transition-all ${
-                              isCur
-                                ? 'border-red-500 ring-1 ring-red-500/40 scale-105'
-                                : 'border-white/10 opacity-65 hover:opacity-100'
-                            }`}
+                            className={`w-8 h-8 rounded-lg overflow-hidden border shrink-0 transition-all ${isCur
+                              ? 'border-red-500 ring-1 ring-red-500/40 scale-105'
+                              : 'border-white/10 opacity-65 hover:opacity-100'
+                              }`}
                             title={img.title || '点击填入此图'}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1187,11 +1177,10 @@ export const TemplateGallery: React.FC = () => {
                           key={id}
                           type="button"
                           onClick={() => handleSwitchModel(id)}
-                          className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 border ${
-                            active
-                              ? 'bg-white text-black border-white shadow-md'
-                              : 'bg-white/[0.03] text-white/65 border-white/[0.06] hover:bg-white/[0.07] hover:text-white'
-                          }`}
+                          className={`py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 border ${active
+                            ? 'bg-white text-black border-white shadow-md'
+                            : 'bg-white/[0.03] text-white/65 border-white/[0.06] hover:bg-white/[0.07] hover:text-white'
+                            }`}
                         >
                           <Icon className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{label}</span>
@@ -1221,11 +1210,10 @@ export const TemplateGallery: React.FC = () => {
                           key={f.id}
                           type="button"
                           onClick={() => updateSelected({ deviceFinish: f.id })}
-                          className={`py-2 px-1.5 rounded-xl text-[10px] font-black transition-all flex flex-col items-center gap-1.5 border ${
-                            active
-                              ? 'border-red-500 bg-red-500/15 text-white shadow-sm'
-                              : 'border-white/[0.06] bg-white/[0.02] text-white/55 hover:text-white hover:bg-white/[0.06]'
-                          }`}
+                          className={`py-2 px-1.5 rounded-xl text-[10px] font-black transition-all flex flex-col items-center gap-1.5 border ${active
+                            ? 'border-red-500 bg-red-500/15 text-white shadow-sm'
+                            : 'border-white/[0.06] bg-white/[0.02] text-white/55 hover:text-white hover:bg-white/[0.06]'
+                            }`}
                         >
                           <span
                             className="w-5 h-5 rounded-full border border-white/25 shadow-inner"
@@ -1255,11 +1243,10 @@ export const TemplateGallery: React.FC = () => {
                           key={o.id}
                           type="button"
                           onClick={() => handleSwitchOrientation(o.id)}
-                          className={`py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                            curOrientation === o.id
-                              ? 'bg-white text-black border-white shadow'
-                              : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
-                          }`}
+                          className={`py-1.5 rounded-xl text-xs font-bold transition-all border ${curOrientation === o.id
+                            ? 'bg-white text-black border-white shadow'
+                            : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
+                            }`}
                         >
                           {o.label}
                         </button>
@@ -1280,11 +1267,10 @@ export const TemplateGallery: React.FC = () => {
                             key={r}
                             type="button"
                             onClick={() => updateSelected({ deviceWindowAspect: r })}
-                            className={`py-1.5 rounded-xl text-[11px] font-bold transition-all border ${
-                              (selectedElement.deviceWindowAspect || '16:10') === r
-                                ? 'bg-white text-black border-white shadow'
-                                : 'bg-white/[0.03] text-white/50 border-white/[0.06] hover:text-white'
-                            }`}
+                            className={`py-1.5 rounded-xl text-[11px] font-bold transition-all border ${(selectedElement.deviceWindowAspect || '16:10') === r
+                              ? 'bg-white text-black border-white shadow'
+                              : 'bg-white/[0.03] text-white/50 border-white/[0.06] hover:text-white'
+                              }`}
                           >
                             {r}
                           </button>
@@ -1323,22 +1309,20 @@ export const TemplateGallery: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => updateSelected({ deviceSafeArea: true })}
-                        className={`py-1.5 px-2 rounded-xl text-[11px] font-black transition-all border ${
-                          curSafeArea
-                            ? 'bg-white text-black border-white shadow'
-                            : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
-                        }`}
+                        className={`py-1.5 px-2 rounded-xl text-[11px] font-black transition-all border ${curSafeArea
+                          ? 'bg-white text-black border-white shadow'
+                          : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
+                          }`}
                       >
                         避让刘海 (防遮挡)
                       </button>
                       <button
                         type="button"
                         onClick={() => updateSelected({ deviceSafeArea: false })}
-                        className={`py-1.5 px-2 rounded-xl text-[11px] font-black transition-all border ${
-                          !curSafeArea
-                            ? 'bg-white text-black border-white shadow'
-                            : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
-                        }`}
+                        className={`py-1.5 px-2 rounded-xl text-[11px] font-black transition-all border ${!curSafeArea
+                          ? 'bg-white text-black border-white shadow'
+                          : 'bg-white/[0.03] text-white/55 border-white/[0.06] hover:text-white'
+                          }`}
                       >
                         全屏贴顶 (穿透)
                       </button>
@@ -1356,11 +1340,10 @@ export const TemplateGallery: React.FC = () => {
                                 deviceScreenBg: undefined,
                               })
                             }
-                            className={`flex-1 py-1.5 px-2.5 rounded-xl text-[10px] font-black transition-all flex items-center justify-between border ${
-                              curBgMode === 'auto'
-                                ? 'border-red-500/60 bg-red-500/15 text-white shadow-sm'
-                                : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white'
-                            }`}
+                            className={`flex-1 py-1.5 px-2.5 rounded-xl text-[10px] font-black transition-all flex items-center justify-between border ${curBgMode === 'auto'
+                              ? 'border-red-500/60 bg-red-500/15 text-white shadow-sm'
+                              : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white'
+                              }`}
                           >
                             <span className="flex items-center gap-1.5">
                               <span
@@ -1375,11 +1358,10 @@ export const TemplateGallery: React.FC = () => {
                           </button>
 
                           <label
-                            className={`px-2 py-1 rounded-xl border flex items-center gap-1.5 cursor-pointer shrink-0 ${
-                              curBgMode === 'custom'
-                                ? 'border-red-500/60 bg-red-500/15 text-white'
-                                : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white'
-                            }`}
+                            className={`px-2 py-1 rounded-xl border flex items-center gap-1.5 cursor-pointer shrink-0 ${curBgMode === 'custom'
+                              ? 'border-red-500/60 bg-red-500/15 text-white'
+                              : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white'
+                              }`}
                             title="自定义安全区与屏幕衬底颜色"
                           >
                             <input
@@ -1415,11 +1397,10 @@ export const TemplateGallery: React.FC = () => {
                                         cand.hex === deviceBgInfo.recommended ? undefined : cand.hex,
                                     })
                                   }
-                                  className={`h-6 px-2 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 border ${
-                                    isCurrent
-                                      ? 'border-white/45 bg-white/15 text-white shadow-sm'
-                                      : 'border-white/[0.08] bg-white/[0.03] text-white/55 hover:text-white hover:bg-white/[0.07]'
-                                  }`}
+                                  className={`h-6 px-2 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 border ${isCurrent
+                                    ? 'border-white/45 bg-white/15 text-white shadow-sm'
+                                    : 'border-white/[0.08] bg-white/[0.03] text-white/55 hover:text-white hover:bg-white/[0.07]'
+                                    }`}
                                   title={`${cand.label} (${cand.hex})`}
                                 >
                                   <span
@@ -1448,11 +1429,10 @@ export const TemplateGallery: React.FC = () => {
                             deviceShowStatusBar: !curShowStatusBar,
                           })
                         }
-                        className={`flex-1 py-1.5 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${
-                          curShowStatusBar
-                            ? 'border-white/30 bg-white/[0.08] text-white'
-                            : 'border-white/[0.06] bg-white/[0.02] text-white/40'
-                        }`}
+                        className={`flex-1 py-1.5 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${curShowStatusBar
+                          ? 'border-white/30 bg-white/[0.08] text-white'
+                          : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                          }`}
                       >
                         <span>
                           {curModel === 'macbook-pro' || curModel === 'studio-display'
@@ -1460,9 +1440,8 @@ export const TemplateGallery: React.FC = () => {
                             : '状态栏时间与信号电池'}
                         </span>
                         <span
-                          className={`w-2 h-2 rounded-full ${
-                            curShowStatusBar ? 'bg-emerald-400' : 'bg-white/20'
-                          }`}
+                          className={`w-2 h-2 rounded-full ${curShowStatusBar ? 'bg-emerald-400' : 'bg-white/20'
+                            }`}
                         />
                       </button>
 
@@ -1495,11 +1474,10 @@ export const TemplateGallery: React.FC = () => {
                                 deviceScreenBgMode: curBgMode,
                               })
                             }
-                            className={`py-1 rounded-lg text-[10px] font-bold transition-all ${
-                              curStatusTheme === t.id
-                                ? 'bg-white/20 text-white shadow-sm'
-                                : 'text-white/45 hover:text-white'
-                            }`}
+                            className={`py-1 rounded-lg text-[10px] font-bold transition-all ${curStatusTheme === t.id
+                              ? 'bg-white/20 text-white shadow-sm'
+                              : 'text-white/45 hover:text-white'
+                              }`}
                           >
                             {t.label}
                           </button>
@@ -1519,17 +1497,15 @@ export const TemplateGallery: React.FC = () => {
                           deviceShowNotch: selectedElement.deviceShowNotch === false ? true : false,
                         })
                       }
-                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${
-                        selectedElement.deviceShowNotch !== false
-                          ? 'border-white/30 bg-white/[0.08] text-white'
-                          : 'border-white/[0.06] bg-white/[0.02] text-white/40'
-                      }`}
+                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${selectedElement.deviceShowNotch !== false
+                        ? 'border-white/30 bg-white/[0.08] text-white'
+                        : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                        }`}
                     >
                       <span className="truncate">{notchLabel}</span>
                       <span
-                        className={`w-2 h-2 rounded-full shrink-0 ml-1 ${
-                          selectedElement.deviceShowNotch !== false ? 'bg-emerald-400' : 'bg-white/20'
-                        }`}
+                        className={`w-2 h-2 rounded-full shrink-0 ml-1 ${selectedElement.deviceShowNotch !== false ? 'bg-emerald-400' : 'bg-white/20'
+                          }`}
                       />
                     </button>
                   )}
@@ -1542,17 +1518,15 @@ export const TemplateGallery: React.FC = () => {
                           deviceShowHomeBar: !selectedElement.deviceShowHomeBar,
                         })
                       }
-                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${
-                        selectedElement.deviceShowHomeBar
-                          ? 'border-white/30 bg-white/[0.08] text-white'
-                          : 'border-white/[0.06] bg-white/[0.02] text-white/40'
-                      }`}
+                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${selectedElement.deviceShowHomeBar
+                        ? 'border-white/30 bg-white/[0.08] text-white'
+                        : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                        }`}
                     >
                       <span>底部横条</span>
                       <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          selectedElement.deviceShowHomeBar ? 'bg-emerald-400' : 'bg-white/20'
-                        }`}
+                        className={`w-2 h-2 rounded-full shrink-0 ${selectedElement.deviceShowHomeBar ? 'bg-emerald-400' : 'bg-white/20'
+                          }`}
                       />
                     </button>
                   )}
@@ -1564,68 +1538,152 @@ export const TemplateGallery: React.FC = () => {
                         deviceShowGlare: !selectedElement.deviceShowGlare,
                       })
                     }
-                    className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${
-                      selectedElement.deviceShowGlare
-                        ? 'border-white/30 bg-white/[0.08] text-white'
-                        : 'border-white/[0.06] bg-white/[0.02] text-white/40'
-                    }`}
+                    className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition-all flex items-center justify-between ${selectedElement.deviceShowGlare
+                      ? 'border-white/30 bg-white/[0.08] text-white'
+                      : 'border-white/[0.06] bg-white/[0.02] text-white/40'
+                      }`}
                   >
                     <span>屏幕玻璃反光</span>
                     <span
-                      className={`w-2 h-2 rounded-full shrink-0 ${
-                        selectedElement.deviceShowGlare ? 'bg-emerald-400' : 'bg-white/20'
-                      }`}
+                      className={`w-2 h-2 rounded-full shrink-0 ${selectedElement.deviceShowGlare ? 'bg-emerald-400' : 'bg-white/20'
+                        }`}
                     />
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateSelected({
-                        objectFit: (selectedElement.objectFit || 'cover') === 'cover' ? 'contain' : 'cover',
-                      })
-                    }
-                    className="py-2 px-2.5 rounded-xl border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.08] text-white/85 text-[11px] font-bold transition-all flex items-center justify-between"
-                  >
-                    <span>画面填充</span>
-                    <span className="text-[10px] font-mono text-red-300">
-                      {(selectedElement.objectFit || 'cover') === 'cover' ? '铺满' : '完整'}
-                    </span>
-                  </button>
-                </div>
-
-                {/* macOS 窗口完整显示模式下的衬底颜色 */}
-                {curModel === 'mac-window' && selectedElement.objectFit === 'contain' && (
-                  <div className="flex items-center justify-between gap-2 bg-white/[0.03] px-3 py-2 rounded-xl border border-white/[0.06]">
-                    <span className="text-[11px] font-bold text-white/70">窗口衬底色</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSelected({ deviceScreenBgMode: 'auto', deviceScreenBg: undefined })
-                        }
-                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
-                          curBgMode === 'auto'
-                            ? 'border-red-500/60 bg-red-500/15 text-white'
-                            : 'border-white/10 text-white/60'
-                        }`}
-                      >
-                        自动 ({autoRecommendedBg})
-                      </button>
-                      <input
-                        type="color"
-                        value={activeScreenBg.startsWith('#') ? activeScreenBg : '#ffffff'}
-                        onChange={(e) =>
-                          updateSelected({
-                            deviceScreenBgMode: 'custom',
-                            deviceScreenBg: e.target.value,
-                          })
-                        }
-                        className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
-                      />
+                  <div className="col-span-2 flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-xl border border-white/[0.12] bg-white/[0.03]">
+                    <span className="text-[11px] font-bold text-white/75 shrink-0">画面填充</span>
+                    <div className="flex items-center gap-1 bg-black/25 p-0.5 rounded-lg">
+                      {(
+                        [
+                          { id: 'contain', label: '完整' },
+                          { id: 'cover', label: '铺满' },
+                          { id: 'fill', label: '拉伸' },
+                        ] as const
+                      ).map((mode) => {
+                        const active = (selectedElement.objectFit || 'contain') === mode.id;
+                        return (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => updateSelected({ objectFit: mode.id })}
+                            className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-all ${
+                              active
+                                ? 'bg-red-500 text-white shadow-sm'
+                                : 'text-white/55 hover:text-white'
+                            }`}
+                          >
+                            {mode.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                )}
+                </div>
+
+                {/* 屏幕壁纸层配置（完整显示 contain 模式下填充截图周围留白） */}
+                {(selectedElement.objectFit || 'contain') === 'contain' && (() => {
+                  const wpMode = selectedElement.deviceWallpaperMode || 'theme';
+                  const storeState = useStudioStore.getState();
+                  const bgEl = storeState.floatingElements.find((e) => e.type === 'background');
+                  const fallbackStart =
+                    storeState.extractedColors?.gradientStart ||
+                    bgEl?.gradientStart ||
+                    storeState.gradientStart ||
+                    '#cbd5e1';
+                  const fallbackEnd =
+                    storeState.extractedColors?.gradientEnd ||
+                    bgEl?.gradientEnd ||
+                    storeState.gradientEnd ||
+                    '#94a3b8';
+
+                  return (
+                    <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+                          屏幕壁纸层（完整显示）
+                        </label>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1 bg-white/[0.03] p-1 rounded-xl border border-white/[0.06]">
+                        <button
+                          type="button"
+                          onClick={() => updateSelected({ deviceWallpaperMode: 'theme' })}
+                          className={`py-1.5 rounded-lg text-[10px] font-bold transition-all ${wpMode === 'theme'
+                            ? 'bg-red-500 text-white shadow-sm'
+                            : 'text-white/50 hover:text-white'
+                            }`}
+                        >
+                          跟随主题渐变
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateSelected({
+                              deviceWallpaperMode: 'custom',
+                              deviceWallpaperVariant:
+                                selectedElement.deviceWallpaperVariant || 'gradient',
+                              deviceWallpaperGradientStart:
+                                selectedElement.deviceWallpaperGradientStart || fallbackStart,
+                              deviceWallpaperGradientEnd:
+                                selectedElement.deviceWallpaperGradientEnd || fallbackEnd,
+                              deviceWallpaperColor:
+                                selectedElement.deviceWallpaperColor || fallbackStart,
+                            })
+                          }
+                          className={`py-1.5 rounded-lg text-[10px] font-bold transition-all ${wpMode === 'custom'
+                            ? 'bg-red-500 text-white shadow-sm'
+                            : 'text-white/50 hover:text-white'
+                            }`}
+                        >
+                          自定义壁纸
+                        </button>
+                      </div>
+
+                      {wpMode === 'theme' ? (
+                        <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+                          <span
+                            className="w-6 h-4 rounded shrink-0 border border-white/15"
+                            style={{
+                              background: `linear-gradient(135deg, ${fallbackStart} 0%, ${fallbackEnd} 100%)`,
+                            }}
+                          />
+                          <span className="text-[10px] text-white/55 font-medium">
+                            自动跟随图文主题颜色渐变，截图将完整显示
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+                          <BackgroundStyleFields
+                            compact
+                            value={{
+                              bgVariant: selectedElement.deviceWallpaperVariant || 'gradient',
+                              bgColor: selectedElement.deviceWallpaperColor || fallbackStart,
+                              gradientStart:
+                                selectedElement.deviceWallpaperGradientStart || fallbackStart,
+                              gradientEnd:
+                                selectedElement.deviceWallpaperGradientEnd || fallbackEnd,
+                              imageUrl: selectedElement.deviceWallpaperImageUrl || '',
+                            }}
+                            onChange={(partial) => {
+                              const next: Partial<PlogElement> = {};
+                              if (partial.bgVariant !== undefined)
+                                next.deviceWallpaperVariant = partial.bgVariant;
+                              if (partial.bgColor !== undefined)
+                                next.deviceWallpaperColor = partial.bgColor;
+                              if (partial.gradientStart !== undefined)
+                                next.deviceWallpaperGradientStart = partial.gradientStart;
+                              if (partial.gradientEnd !== undefined)
+                                next.deviceWallpaperGradientEnd = partial.gradientEnd;
+                              if (partial.imageUrl !== undefined)
+                                next.deviceWallpaperImageUrl = partial.imageUrl;
+                              updateSelected(next);
+                            }}
+                            blurHint="留空默认使用当前样机截图作为高斯模糊壁纸。"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* 7. 尺寸缩放、立体阴影与快捷居中 */}
                 <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
@@ -1731,11 +1789,10 @@ export const TemplateGallery: React.FC = () => {
                 <button
                   key={cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all ${
-                    isActive
-                      ? 'bg-white text-black shadow-md'
-                      : 'bg-white/[0.04] text-white/50 hover:bg-white/[0.08] hover:text-white'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all ${isActive
+                    ? 'bg-white text-black shadow-md'
+                    : 'bg-white/[0.04] text-white/50 hover:bg-white/[0.08] hover:text-white'
+                    }`}
                 >
                   {cat.label}
                 </button>
@@ -1751,11 +1808,10 @@ export const TemplateGallery: React.FC = () => {
                 <div
                   key={widget.id}
                   onClick={() => handleAddWidget(widget)}
-                  className={`group p-3.5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20 ${
-                    isJustAdded
-                      ? 'border-emerald-500/50 bg-emerald-500/[0.06] ring-1 ring-emerald-500/30'
-                      : 'border-white/[0.07]'
-                  }`}
+                  className={`group p-3.5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20 ${isJustAdded
+                    ? 'border-emerald-500/50 bg-emerald-500/[0.06] ring-1 ring-emerald-500/30'
+                    : 'border-white/[0.07]'
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div className="flex items-center gap-2">
@@ -1773,11 +1829,10 @@ export const TemplateGallery: React.FC = () => {
                         e.stopPropagation();
                         handleAddWidget(widget);
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black shrink-0 transition-all flex items-center gap-1 ${
-                        isJustAdded
-                          ? 'bg-emerald-500 text-white shadow-md'
-                          : 'bg-white/[0.06] text-white/70 group-hover:bg-white group-hover:text-black'
-                      }`}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black shrink-0 transition-all flex items-center gap-1 ${isJustAdded
+                        ? 'bg-emerald-500 text-white shadow-md'
+                        : 'bg-white/[0.06] text-white/70 group-hover:bg-white group-hover:text-black'
+                        }`}
                     >
                       {isJustAdded ? (
                         <>

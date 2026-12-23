@@ -3,7 +3,13 @@
 import React from 'react';
 import { PlogElement as PlogElementType } from '../../../types';
 import { shadowOf } from '../elementUtils';
-import { isSvgSource } from '../../../lib/svgRecolor';
+import { getColorLuminance, isSvgSource, parseRgbColor } from '../../../lib/svgRecolor';
+import {
+  isSubtleBorderColor,
+  resolveFlatInkColor,
+  themeShadow,
+  type ThemeStyleId,
+} from '../../../lib/themeStyle';
 import {
   isRemoteUrl,
   TintedSvgLayer,
@@ -16,6 +22,7 @@ interface ImageElementBlockProps {
   element: PlogElementType;
   effectiveFg?: string;
   effectiveBg: string;
+  themeStyle?: ThemeStyleId;
   onRecoverImageUrl: (dataUrl: string) => void;
 }
 
@@ -23,17 +30,30 @@ export const ImageElementBlock: React.FC<ImageElementBlockProps> = ({
   element,
   effectiveFg,
   effectiveBg,
+  themeStyle = 'default',
   onRecoverImageUrl,
 }) => {
+  const isFlat = themeStyle === 'flat';
+  const isDarkBg = getColorLuminance(parseRgbColor(effectiveBg) || [245, 245, 245]) < 0.45;
+  const flatInk = resolveFlatInkColor(isDarkBg);
+  const borderWidth = isFlat
+    ? element.borderWidth === 0
+      ? 0
+      : Math.max(2, element.borderWidth ?? 2)
+    : element.borderWidth ?? 0;
+  const borderColor = isFlat
+    ? isSubtleBorderColor(element.borderColor)
+      ? flatInk
+      : element.borderColor || flatInk
+    : element.borderColor || 'rgba(0,0,0,0.08)';
+
   return (
     <div
       className="w-full h-full overflow-hidden"
       style={{
         borderRadius: `${element.borderRadius ?? 16}px`,
-        boxShadow: shadowOf(element.shadowLevel ?? 2),
-        border: element.borderWidth
-          ? `${element.borderWidth}px solid ${element.borderColor || 'rgba(0,0,0,0.08)'}`
-          : undefined,
+        boxShadow: themeShadow(themeStyle, shadowOf(element.shadowLevel ?? 2)),
+        border: borderWidth > 0 ? `${borderWidth}px solid ${borderColor}` : undefined,
         background:
           element.bgColor !== undefined && element.bgColor !== ''
             ? element.bgColor

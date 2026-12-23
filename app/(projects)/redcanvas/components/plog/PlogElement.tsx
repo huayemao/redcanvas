@@ -9,6 +9,7 @@ import {
 import { usePlogStore } from '../../store/usePlogStore';
 import { parseRgbColor, getColorLuminance } from '../../lib/svgRecolor';
 import { clampPositionWithSize } from '../../lib/elementBounds';
+import type { ThemeStyleId } from '../../lib/themeStyle';
 import { TimestampBlock } from './TimestampBlock';
 import { HeadlineWidgetBlock } from './HeadlineWidgetBlock';
 import { MemoWidgetBlock } from './MemoWidgetBlock';
@@ -45,9 +46,17 @@ interface PlogElementProps {
   selectedId?: string | null;
   /** 智能配色方案（Studio 场景传入；未传则回退到 element.color 硬编码） */
   extractedColors?: ExtractedColors | null;
+  /** 图文主题渐变（供设备样机屏幕默认壁纸层跟随主题色） */
+  themeGradient?: { start: string; end: string };
+  /** 整体图文主题风格：default (精致柔和) | flat (扁平插画) */
+  themeStyle?: ThemeStyleId;
   /** 点击抓手中的"编辑"按钮时回调（移动端打开属性抽屉） */
   onEditElement?: () => void;
+  /** 拖拽过程中实时通知画布辅助居中线显隐 */
+  onGuidesChange?: (guides: { vertical: boolean; horizontal: boolean }) => void;
 }
+
+const CENTER_SNAP_THRESHOLD_PX = 8;
 
 export const PlogElement: React.FC<PlogElementProps> = ({
   element,
@@ -58,7 +67,10 @@ export const PlogElement: React.FC<PlogElementProps> = ({
   actions,
   selectedId,
   extractedColors = null,
+  themeGradient,
+  themeStyle = 'default',
   onEditElement,
+  onGuidesChange,
 }) => {
   const plogStore = usePlogStore();
   const effectiveBg =
@@ -168,11 +180,74 @@ export const PlogElement: React.FC<PlogElementProps> = ({
 
   // dragControls：让抓手通过 onPointerDown → dragControls.start 发起拖拽
   const dragControls = useDragControls();
+  const lastSnapRef = useRef<{ dx: number | null; dy: number | null }>({ dx: null, dy: null });
+  const lastGuidesRef = useRef<{ vertical: boolean; horizontal: boolean }>({
+    vertical: false,
+    horizontal: false,
+  });
+
+  const emitGuides = (vertical: boolean, horizontal: boolean) => {
+    if (
+      lastGuidesRef.current.vertical !== vertical ||
+      lastGuidesRef.current.horizontal !== horizontal
+    ) {
+      lastGuidesRef.current = { vertical, horizontal };
+      onGuidesChange?.({ vertical, horizontal });
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (lastGuidesRef.current.vertical || lastGuidesRef.current.horizontal) {
+        onGuidesChange?.({ vertical: false, horizontal: false });
+      }
+    };
+  }, [onGuidesChange]);
 
   const handleDragStart = () => {
+    lastSnapRef.current = { dx: null, dy: null };
     if (containerRef.current) {
       dragStartRectRef.current = containerRef.current.getBoundingClientRect();
     }
+  };
+
+  const handleDrag = (_: unknown, info: { offset?: { x?: number; y?: number } }) => {
+    const rect = containerRef.current?.getBoundingClientRect() ?? dragStartRectRef.current;
+    const baseW = containerRef.current?.offsetWidth || rect?.width || 0;
+    const baseH = containerRef.current?.offsetHeight || rect?.height || 0;
+    const elW = elementRef.current?.offsetWidth || 0;
+    const elH = elementRef.current?.offsetHeight || 0;
+    if (baseW <= 0 || baseH <= 0 || elW <= 0 || elH <= 0) return;
+
+    const rawOffsetX = info?.offset?.x ?? 0;
+    const rawOffsetY = info?.offset?.y ?? 0;
+
+    // 元素中心相对画布中心的偏移（transform-origin 默认 50% 50%，缩放/旋转不改变中心点）
+    const baseCenterX = (element.x / 100) * baseW + elW / 2;
+    const baseCenterY = (element.y / 100) * baseH + elH / 2;
+    const curCenterX = baseCenterX + rawOffsetX;
+    const curCenterY = baseCenterY + rawOffsetY;
+
+    const snapV = Math.abs(curCenterX - baseW / 2) <= CENTER_SNAP_THRESHOLD_PX;
+    const snapH = Math.abs(curCenterY - baseH / 2) <= CENTER_SNAP_THRESHOLD_PX;
+
+    if (snapV) {
+      const snapDx = baseW / 2 - baseCenterX;
+      lastSnapRef.current.dx = snapDx;
+      dragX.set(snapDx);
+    } else {
+      lastSnapRef.current.dx = null;
+    }
+
+    if (snapH) {
+      const snapDy = baseH / 2 - baseCenterY;
+      lastSnapRef.current.dy = snapDy;
+      dragY.set(snapDy);
+    } else {
+      lastSnapRef.current.dy = null;
+    }
+
+    emitGuides(snapV, snapH);
   };
 
   const handleDragEnd = (_: unknown, info: { offset?: { x?: number; y?: number } }) => {
@@ -180,11 +255,15 @@ export const PlogElement: React.FC<PlogElementProps> = ({
     // MotionConfig transformPagePoint 已将屏幕位移还原为桌面端逻辑像素，因此分母优先使用画布未缩放的 offsetWidth/offsetHeight
     const baseW = containerRef.current?.offsetWidth || rect?.width || 0;
     const baseH = containerRef.current?.offsetHeight || rect?.height || 0;
+    emitGuides(false, false);
+    const snappedDx = lastSnapRef.current.dx;
+    const snappedDy = lastSnapRef.current.dy;
+    lastSnapRef.current = { dx: null, dy: null };
     if (baseW <= 0 || baseH <= 0) return;
 
-    // info.offset 包含从拖拽开始到结束累积的逻辑像素位移 (x, y)
-    const offsetX = info?.offset?.x ?? dragX.get();
-    const offsetY = info?.offset?.y ?? dragY.get();
+    // 吸附命中时优先使用居中偏移值，否则使用累积逻辑像素位移
+    const offsetX = snappedDx ?? info?.offset?.x ?? dragX.get();
+    const offsetY = snappedDy ?? info?.offset?.y ?? dragY.get();
 
     const deltaXPercent = (offsetX / baseW) * 100;
     const deltaYPercent = (offsetY / baseH) * 100;
@@ -285,6 +364,7 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             element={element}
             effectiveFg={effectiveFg}
             effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
             onRecoverImageUrl={(dataUrl) => updateElement(element.id, { imageUrl: dataUrl })}
           />
         );
@@ -294,6 +374,7 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             element={element}
             effectiveFg={effectiveFg}
             effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
             onRecoverImageUrl={(dataUrl) => updateElement(element.id, { imageUrl: dataUrl })}
           />
         );
@@ -307,6 +388,7 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             extractedColors={extractedColors}
             effectiveBg={effectiveBg}
             canvasTextColor={resolvedTextColor}
+            themeStyle={themeStyle}
           />
         );
       case 'badge':
@@ -316,6 +398,8 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             fontClassName={fontClassName}
             textInlines={textInlines}
             extractedColors={extractedColors}
+            effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
           />
         );
       case 'annotation':
@@ -324,6 +408,8 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             element={element}
             fontClassName={fontClassName}
             textInlines={textInlines}
+            effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
           />
         );
       case 'sticker':
@@ -332,6 +418,8 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             element={element}
             fontClassName={fontClassName}
             textInlines={textInlines}
+            effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
           />
         );
       case 'tag':
@@ -340,6 +428,8 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             element={element}
             fontClassName={fontClassName}
             textInlines={textInlines}
+            effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
           />
         );
       case 'timestamp':
@@ -348,6 +438,7 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             element={element}
             fontClassName={fontClassName}
             textInlines={textInlines}
+            themeStyle={themeStyle}
           />
         );
       case 'headline':
@@ -356,6 +447,7 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             element={element}
             fontClassName={fontClassName}
             textInlines={textInlines}
+            themeStyle={themeStyle}
           />
         );
       case 'memo':
@@ -364,14 +456,25 @@ export const PlogElement: React.FC<PlogElementProps> = ({
             element={element}
             fontClassName={fontClassName}
             textInlines={textInlines}
+            effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
           />
         );
       case 'stack':
-        return <StackWidgetBlock element={element} textInlines={textInlines} />;
+        return (
+          <StackWidgetBlock
+            element={element}
+            textInlines={textInlines}
+            effectiveBg={effectiveBg}
+            themeStyle={themeStyle}
+          />
+        );
       case 'device':
         return (
           <DeviceWidgetBlock
             element={element}
+            themeGradient={themeGradient}
+            themeStyle={themeStyle}
             onImageFallback={(id, dataUrl) => updateElement(id, { imageUrl: dataUrl })}
           />
         );
@@ -388,6 +491,7 @@ export const PlogElement: React.FC<PlogElementProps> = ({
       dragControls={dragControls}
       dragMomentum={false}
       onDragStart={handleDragStart}
+      onDrag={handleDrag}
       onDragEnd={handleDragEnd}
       onClick={(e) => {
         e.stopPropagation();

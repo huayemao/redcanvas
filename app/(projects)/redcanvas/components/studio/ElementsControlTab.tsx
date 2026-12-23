@@ -42,6 +42,7 @@ import {
   getElementPositionBounds,
 } from '../../lib/elementBounds';
 import { TextureControlSection } from './TextureControlSection';
+import { BackgroundStyleFields } from './BackgroundStyleFields';
 
 type ShadowOption = { value: 0 | 1 | 2 | 3 | 4; label: string };
 const SHADOW_OPTIONS: ShadowOption[] = [
@@ -127,8 +128,8 @@ export const ElementsControlTab: React.FC = () => {
         <div
           onClick={() => setSelectedElementId(bgElement.id)}
           className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${selectedElementId === bgElement.id
-              ? 'border-red-500 bg-red-500/[0.08] ring-1 ring-red-500/30'
-              : 'border-white/[0.08] bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.05]'
+            ? 'border-red-500 bg-red-500/[0.08] ring-1 ring-red-500/30'
+            : 'border-white/[0.08] bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.05]'
             }`}
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -159,8 +160,8 @@ export const ElementsControlTab: React.FC = () => {
               setSelectedElementId(bgElement.id);
             }}
             className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 transition-all flex items-center gap-1.5 ${selectedElementId === bgElement.id
-                ? 'bg-red-500 text-white shadow-md'
-                : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] hover:text-white'
+              ? 'bg-red-500 text-white shadow-md'
+              : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] hover:text-white'
               }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -220,16 +221,16 @@ export const ElementsControlTab: React.FC = () => {
                     key={el.id}
                     onClick={() => setSelectedElementId(el.id)}
                     className={`p-2.5 rounded-2xl border flex items-center gap-1.5 transition-all cursor-pointer ${selectedElementId === el.id
-                        ? 'border-red-500 bg-red-500/[0.08] shadow-sm'
-                        : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]'
+                      ? 'border-red-500 bg-red-500/[0.08] shadow-sm'
+                      : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]'
                       }`}
                   >
                     {/* 左：类型标记 + 名称 */}
                     <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
                       <span
                         className={`text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase shrink-0 ${isBg
-                            ? 'bg-rose-500/15 text-rose-300/70 border border-rose-500/20'
-                            : 'bg-white/[0.04] text-white/40'
+                          ? 'bg-rose-500/15 text-rose-300/70 border border-rose-500/20'
+                          : 'bg-white/[0.04] text-white/40'
                           }`}
                       >
                         {isBg ? 'BG' : (el.type === 'timestamp' ? '时间戳' : el.type === 'headline' ? '标题组' : el.type === 'memo' ? '便签' : el.type === 'stack' ? '叠卡' : el.type === 'device' ? '样机' : el.type.slice(0, 4))}
@@ -248,8 +249,8 @@ export const ElementsControlTab: React.FC = () => {
                           setSelectedElementId(el.id);
                         }}
                         className={`p-1 rounded-md transition-colors ${selectedElementId === el.id
-                            ? 'text-red-400 bg-red-500/20 ring-1 ring-red-500/30'
-                            : 'text-white/40 hover:text-white hover:bg-white/[0.08]'
+                          ? 'text-red-400 bg-red-500/20 ring-1 ring-red-500/30'
+                          : 'text-white/40 hover:text-white hover:bg-white/[0.08]'
                           }`}
                         title="打开此图层属性配置"
                       >
@@ -292,8 +293,8 @@ export const ElementsControlTab: React.FC = () => {
                         }}
                         disabled={isBg}
                         className={`p-1 rounded-md transition-colors ${isBg
-                            ? 'text-white/10 cursor-not-allowed'
-                            : 'text-white/30 hover:text-red-400 hover:bg-red-500/5'
+                          ? 'text-white/10 cursor-not-allowed'
+                          : 'text-white/30 hover:text-red-400 hover:bg-red-500/5'
                           }`}
                         title={isBg ? '背景层不可删除' : '删除图层'}
                       >
@@ -362,6 +363,27 @@ export const ElementPropertyPanel: React.FC = () => {
   } = useStudioStore();
 
   const [textureCategory, setTextureCategory] = useState<'all' | 'grain' | 'noise' | 'paper' | 'fabric'>('all');
+  const textAreaRef = React.useRef<HTMLTextAreaElement | null>(null);
+
+  /** 在文本框当前选区外包裹快捷 Markdown 高亮/着色语法 */
+  const wrapTextSelection = (prefix: string, suffix: string, fallback = '重点文字') => {
+    if (!selected) return;
+    const el = textAreaRef.current;
+    const value = selected.content || '';
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    const picked = start !== end ? value.slice(start, end) : fallback;
+    const next = value.slice(0, start) + prefix + picked + suffix + value.slice(end);
+    updateFloatingElement(selected.id, { content: next });
+    if (el) {
+      requestAnimationFrame(() => {
+        el.focus();
+        const selStart = start + prefix.length;
+        const selEnd = selStart + picked.length;
+        el.setSelectionRange(selStart, selEnd);
+      });
+    }
+  };
 
   const selected = floatingElements.find((e) => e.id === selectedElementId) || null;
   if (!selected) return null;
@@ -422,12 +444,12 @@ export const ElementPropertyPanel: React.FC = () => {
                 {selected.type === 'stack'
                   ? '画报层叠相卡控件'
                   : selected.type === 'device'
-                  ? '逼真设备样机控件'
-                  : selected.type === 'timestamp'
-                  ? '时间戳复合控件'
-                  : selected.type === 'headline'
-                  ? '主副标题控件'
-                  : '便签卡片控件'}
+                    ? '逼真设备样机控件'
+                    : selected.type === 'timestamp'
+                      ? '时间戳复合控件'
+                      : selected.type === 'headline'
+                        ? '主副标题控件'
+                        : '便签卡片控件'}
               </div>
               <div className="text-[10px] text-white/50 truncate">
                 整体拖拽 · 调节「宽 %」缩放卡片 · 前往控件面板配字段
@@ -582,7 +604,7 @@ export const ElementPropertyPanel: React.FC = () => {
                   value={selected.heightPct}
                   disabled
                   placeholder={selected.deviceModel || 'iphone-pro'}
-                  onChange={() => {}}
+                  onChange={() => { }}
                 />
               </div>
               <div className="mt-2 flex gap-2">
@@ -622,7 +644,7 @@ export const ElementPropertyPanel: React.FC = () => {
                   value={selected.heightPct}
                   disabled
                   placeholder={`按比例 ${selected.stackCardAspect || '3:4'}`}
-                  onChange={() => {}}
+                  onChange={() => { }}
                 />
               </div>
               <div className="mt-2 text-[10px] font-bold text-rose-400/90 tracking-wide flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-rose-400/10 border border-rose-400/20">
@@ -658,72 +680,18 @@ export const ElementPropertyPanel: React.FC = () => {
       {selected.type === 'background' && (
         <>
           <Section title="背景风格">
-            <div className="flex items-center gap-2">
-              {(['gradient', 'color', 'blur'] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => update({ bgVariant: t })}
-                  className={`flex-1 py-2.5 rounded-xl font-bold text-xs transition-all ${(selected.bgVariant ?? 'gradient') === t
-                      ? 'bg-red-500 text-white shadow-sm'
-                      : 'bg-white/[0.03] text-white/50 hover:bg-white/[0.06] hover:text-white'
-                    }`}
-                >
-                  {t === 'gradient' ? '环境渐变' : t === 'color' ? '纯色' : '图片高斯模糊'}
-                </button>
-              ))}
-            </div>
+            <BackgroundStyleFields
+              value={{
+                bgVariant: selected.bgVariant ?? 'gradient',
+                bgColor: selected.bgColor || '#c9d1d9',
+                gradientStart: selected.gradientStart || '#cbd5e1',
+                gradientEnd: selected.gradientEnd || '#94a3b8',
+                imageUrl: selected.imageUrl || '',
+              }}
+              onChange={(partial) => update(partial)}
+              blurHint="留空默认使用图库第一张主图作为模糊底色。"
+            />
           </Section>
-
-          {(selected.bgVariant ?? 'gradient') === 'gradient' && (
-            <Section title="渐变色">
-              <div className="grid grid-cols-2 gap-3">
-                <ColorField
-                  label="起始色"
-                  value={selected.gradientStart || '#cbd5e1'}
-                  onChange={(v) => update({ gradientStart: v })}
-                />
-                <ColorField
-                  label="结束色"
-                  value={selected.gradientEnd || '#94a3b8'}
-                  onChange={(v) => update({ gradientEnd: v })}
-                />
-              </div>
-            </Section>
-          )}
-
-          {(selected.bgVariant ?? 'gradient') === 'color' && (
-            <Section title="纯色背景">
-              <ColorField
-                label="背景色"
-                value={selected.bgColor || '#c9d1d9'}
-                onChange={(v) => update({ bgColor: v })}
-              />
-              <div className="flex flex-wrap gap-2 mt-2">
-                {PRESET_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => update({ bgColor: c })}
-                    className="w-7 h-7 rounded-full border-2 border-white/10 shadow-sm hover:scale-110 transition-transform"
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
-            </Section>
-          )}
-
-          {(selected.bgVariant ?? 'gradient') === 'blur' && (
-            <Section title="高斯模糊图源">
-              <TextField
-                label="模糊图片URL"
-                value={selected.imageUrl || ''}
-                placeholder="/screenshot.png 或 https://..."
-                onChange={(v) => update({ imageUrl: v })}
-              />
-              <p className="mt-2 text-[10px] text-white/40 font-medium leading-relaxed">
-                留空默认使用图库第一张主图作为模糊底色。
-              </p>
-            </Section>
-          )}
 
           {/* ===== 胶片颗粒 · 材质噪点遮罩 ===== */}
           <Section title="胶片颗粒 · 材质遮罩">
@@ -820,8 +788,8 @@ export const ElementPropertyPanel: React.FC = () => {
                         type="button"
                         onClick={() => update({ fgColor: p.val })}
                         className={`h-6 px-2 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 border ${isSelected
-                            ? 'border-white/40 bg-white/15 text-white shadow-sm'
-                            : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white hover:bg-white/[0.07]'
+                          ? 'border-white/40 bg-white/15 text-white shadow-sm'
+                          : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white hover:bg-white/[0.07]'
                           }`}
                         title={p.label}
                       >
@@ -910,17 +878,65 @@ export const ElementPropertyPanel: React.FC = () => {
         </>
       )}
 
-      {/* 文字类：统一文本框（text/longtext 共用，均支持 Markdown 渲染） */}
+      {/* 文字类：统一文本框（text/longtext 共用，均支持 Markdown 渲染、快捷高亮着色与边框） */}
       {(selected.type === 'text' || selected.type === 'longtext') && (
         <>
           <Section title="内容">
+            {/* 快捷高亮 & 颜色包裹工具条 */}
+            <div className="flex items-center gap-1 flex-wrap pb-1">
+              <button
+                type="button"
+                onClick={() => wrapTextSelection('==', '==', '高亮文字')}
+                className="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-400/35 hover:bg-amber-400/30 transition-colors"
+                title="包裹为 ==高亮==（跟随主题强调色）"
+              >
+                高亮
+              </button>
+              <button
+                type="button"
+                onClick={() => wrapTextSelection('::', '::', '强调文字')}
+                className="px-2 py-1 rounded-lg text-[10px] font-bold bg-red-500/15 text-red-300 border border-red-400/30 hover:bg-red-500/25 transition-colors"
+                title="包裹为 ::强调文字::（跟随主题色）"
+              >
+                强调色
+              </button>
+              <button
+                type="button"
+                onClick={() => wrapTextSelection('==', '=={#fde047}', '黄底高亮')}
+                className="px-2 py-1 rounded-lg text-[10px] font-bold bg-[#fde047] text-[#111827] hover:opacity-90 transition-opacity"
+                title="包裹为 ==文字=={#fde047}"
+              >
+                黄底
+              </button>
+              <div className="w-px h-4 bg-white/10 mx-0.5" />
+              {[
+                { color: '#ef4444', label: '红字' },
+                { color: '#3b82f6', label: '蓝字' },
+                { color: '#10b981', label: '绿字' },
+                { color: '#f59e0b', label: '橙字' },
+                { color: '#a855f7', label: '紫字' },
+              ].map((sw) => (
+                <button
+                  key={sw.color}
+                  type="button"
+                  onClick={() => wrapTextSelection('[', `]{${sw.color}}`, sw.label)}
+                  title={`${sw.label}：[文字]{${sw.color}}`}
+                  className="w-5 h-5 rounded-full border border-white/25 hover:scale-110 transition-transform shrink-0"
+                  style={{ backgroundColor: sw.color }}
+                />
+              ))}
+            </div>
             <textarea
+              ref={textAreaRef}
               className="w-full min-h-[108px] p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white/85 text-xs focus:outline-none focus:border-white/20 resize-y font-mono leading-relaxed"
               value={selected.content}
               onChange={(e) => update({ content: e.target.value })}
-              placeholder="支持 Markdown：## 标题 / **粗体** / - 列表 / > 引用 / $$公式$$"
+              placeholder="支持 Markdown：## 标题 / **粗体** / ==高亮== / ::强调:: / [文字]{#ef4444}"
               rows={12}
             />
+            <p className="text-[10px] text-white/35 leading-relaxed font-mono">
+              语法：<span className="text-white/55">==高亮==</span> · <span className="text-white/55">==文字==&#123;#fde047&#125;</span> · <span className="text-white/55">::强调::</span> · <span className="text-white/55">[文字]&#123;#ef4444&#125;</span>
+            </p>
             <CheckboxField
               label="启用 Markdown 渲染"
               checked={selected.markdownEnabled ?? true}
@@ -992,7 +1008,7 @@ export const ElementPropertyPanel: React.FC = () => {
               />
             </div>
           </Section>
-          <Section title="颜色">
+          <Section title="外观与边框">
             <ColorField
               label="文字色"
               value={selected.color || '#111827'}
@@ -1003,22 +1019,35 @@ export const ElementPropertyPanel: React.FC = () => {
               value={selected.bgColor || 'transparent'}
               onChange={(v) => update({ bgColor: v })}
             />
-            {selected.type === 'longtext' && (
-              <div className="grid grid-cols-2 gap-2 mt-2">
-                <NumberField
-                  label="圆角(px)"
-                  value={selected.borderRadius ?? 16}
-                  min={0} max={80} step={1}
-                  onChange={(v) => update({ borderRadius: v })}
-                />
-                <SegmentField
-                  label="阴影"
-                  value={(selected.shadowLevel ?? 1) as 0 | 1 | 2 | 3 | 4}
-                  options={SHADOW_OPTIONS}
-                  onChange={(v) => update({ shadowLevel: v })}
-                />
-              </div>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <NumberField
+                label="边框粗细(px)"
+                value={selected.borderWidth ?? 0}
+                min={0} max={12} step={1}
+                onChange={(v) => update({ borderWidth: v ?? 0 })}
+              />
+              <NumberField
+                label="圆角(px)"
+                value={selected.borderRadius ?? 16}
+                min={0} max={80} step={1}
+                onChange={(v) => update({ borderRadius: v ?? 16 })}
+              />
+            </div>
+            {(selected.borderWidth ?? 0) > 0 && (
+              <ColorField
+                label="边框颜色"
+                value={selected.borderColor || '#18181b'}
+                onChange={(v) => update({ borderColor: v })}
+              />
             )}
+            <div className="mt-2">
+              <SegmentField
+                label="阴影（柔和风生效）"
+                value={(selected.shadowLevel ?? 1) as 0 | 1 | 2 | 3 | 4}
+                options={SHADOW_OPTIONS}
+                onChange={(v) => update({ shadowLevel: v })}
+              />
+            </div>
           </Section>
           <Section title="Markdown 插图 / SVG 染色">
             <div className="space-y-2.5">
@@ -1052,8 +1081,8 @@ export const ElementPropertyPanel: React.FC = () => {
                       type="button"
                       onClick={() => update({ fgColor: p.val })}
                       className={`h-6 px-2 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 border ${isSelected
-                          ? 'border-white/40 bg-white/15 text-white shadow-sm'
-                          : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white hover:bg-white/[0.07]'
+                        ? 'border-white/40 bg-white/15 text-white shadow-sm'
+                        : 'border-white/[0.08] bg-white/[0.03] text-white/60 hover:text-white hover:bg-white/[0.07]'
                         }`}
                       title={p.label}
                     >
@@ -1196,11 +1225,10 @@ export const ElementPropertyPanel: React.FC = () => {
                     onClick={() =>
                       update({ deviceScreenBgMode: 'auto', deviceScreenBg: undefined })
                     }
-                    className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition-colors ${
-                      (selected.deviceScreenBgMode || 'auto') === 'auto'
+                    className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition-colors ${(selected.deviceScreenBgMode || 'auto') === 'auto'
                         ? 'bg-red-500/15 border-red-500/50 text-red-300'
                         : 'bg-white/[0.04] border-white/[0.08] text-white/60 hover:text-white'
-                    }`}
+                      }`}
                   >
                     自动匹配图片最相近背景色
                   </button>
@@ -1301,11 +1329,10 @@ export const ElementPropertyPanel: React.FC = () => {
                             key={item.value}
                             type="button"
                             onClick={() => update({ tailDirection: item.value })}
-                            className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center ${
-                              active
+                            className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center ${active
                                 ? 'bg-white/15 text-white shadow-sm'
                                 : 'text-white/55 hover:text-white/85 hover:bg-white/[0.04]'
-                            }`}
+                              }`}
                           >
                             {item.label}
                           </button>
@@ -1320,15 +1347,15 @@ export const ElementPropertyPanel: React.FC = () => {
                       options={
                         isHorizontalCardinal
                           ? [
-                              { value: 'start', label: '靠左' },
-                              { value: 'center', label: '居中' },
-                              { value: 'end', label: '靠右' },
-                            ]
+                            { value: 'start', label: '靠左' },
+                            { value: 'center', label: '居中' },
+                            { value: 'end', label: '靠右' },
+                          ]
                           : [
-                              { value: 'start', label: '靠上' },
-                              { value: 'center', label: '居中' },
-                              { value: 'end', label: '靠下' },
-                            ]
+                            { value: 'start', label: '靠上' },
+                            { value: 'center', label: '居中' },
+                            { value: 'end', label: '靠下' },
+                          ]
                       }
                       onChange={(v) => update({ tailAlign: v as PlogElement['tailAlign'] })}
                     />
@@ -1518,8 +1545,8 @@ function ImagePickerField({
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
         className={`relative flex items-center gap-3 w-full h-24 px-3 rounded-2xl border-2 border-dashed cursor-pointer transition-all group ${dragOver
-            ? 'border-red-400 bg-red-500/10'
-            : 'border-white/[0.1] bg-white/[0.02] hover:border-white/[0.25] hover:bg-white/[0.04]'
+          ? 'border-red-400 bg-red-500/10'
+          : 'border-white/[0.1] bg-white/[0.02] hover:border-white/[0.25] hover:bg-white/[0.04]'
           }`}
       >
         {/* 缩略图 / 占位图标 */}
@@ -1707,8 +1734,8 @@ function ColorField({ label, value, onChange }:
           type="button"
           onClick={() => onChange('transparent')}
           className={`shrink-0 px-2.5 h-[34px] rounded-xl text-[11px] font-bold transition-colors border ${isTransparent
-              ? 'bg-red-500/15 border-red-500/40 text-red-400'
-              : 'bg-white/[0.04] border-white/[0.06] text-white/55 hover:text-white/80 hover:bg-white/[0.08]'
+            ? 'bg-red-500/15 border-red-500/40 text-red-400'
+            : 'bg-white/[0.04] border-white/[0.06] text-white/55 hover:text-white/80 hover:bg-white/[0.08]'
             }`}
         >
           透明

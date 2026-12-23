@@ -224,6 +224,13 @@ export interface PlogElement {
   deviceWindowAspect?: '16:10' | '16:9' | '4:3' | '3:4' | '1:1';
   deviceScreenBg?: string;             // 自定义屏幕衬底色
   deviceTimeText?: string;             // 状态栏时间文案（默认 9:41）
+  // 屏幕壁纸层（当截图比例与样机不一致采用 contain 时作为底层背景）
+  deviceWallpaperMode?: 'theme' | 'custom'; // 'theme' 跟随图文主题色渐变（默认），'custom' 单独配置
+  deviceWallpaperVariant?: 'color' | 'gradient' | 'blur'; // 复用背景风格类型
+  deviceWallpaperColor?: string;
+  deviceWallpaperGradientStart?: string;
+  deviceWallpaperGradientEnd?: string;
+  deviceWallpaperImageUrl?: string;    // 模糊壁纸图源，留空时自动使用当前样机截图
 }
 
 /** 预设阴影等级 → CSS box-shadow（与"默认好看"对齐） */

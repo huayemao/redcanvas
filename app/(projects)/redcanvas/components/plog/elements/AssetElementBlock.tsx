@@ -4,6 +4,7 @@ import React from 'react';
 import { PlogElement as PlogElementType } from '../../../types';
 import { shadowOf } from '../elementUtils';
 import { isSvgSource, recolorMonochromeSvg } from '../../../lib/svgRecolor';
+import { themeShadow, type ThemeStyleId } from '../../../lib/themeStyle';
 import {
   isRemoteUrl,
   TintedSvgLayer,
@@ -16,6 +17,7 @@ interface AssetElementBlockProps {
   element: PlogElementType;
   effectiveFg?: string;
   effectiveBg: string;
+  themeStyle?: ThemeStyleId;
   onRecoverImageUrl: (dataUrl: string) => void;
 }
 
@@ -23,6 +25,7 @@ export const AssetElementBlock: React.FC<AssetElementBlockProps> = ({
   element,
   effectiveFg,
   effectiveBg,
+  themeStyle = 'default',
   onRecoverImageUrl,
 }) => {
   return (
@@ -30,7 +33,7 @@ export const AssetElementBlock: React.FC<AssetElementBlockProps> = ({
       className="w-full h-full overflow-hidden"
       style={{
         borderRadius: `${element.borderRadius ?? 0}px`,
-        boxShadow: shadowOf(element.shadowLevel ?? 0),
+        boxShadow: themeShadow(themeStyle, shadowOf(element.shadowLevel ?? 0)),
         border: element.borderWidth
           ? `${element.borderWidth}px solid ${element.borderColor || 'rgba(0,0,0,0.08)'}`
           : undefined,

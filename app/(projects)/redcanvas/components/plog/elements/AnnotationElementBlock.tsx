@@ -7,11 +7,19 @@ import {
   PlogElement as PlogElementType,
 } from '../../../types';
 import { resolveFontClass, shadowOf } from '../elementUtils';
+import { getColorLuminance, parseRgbColor } from '../../../lib/svgRecolor';
+import {
+  isSubtleBorderColor,
+  resolveFlatInkColor,
+  type ThemeStyleId,
+} from '../../../lib/themeStyle';
 
 interface AnnotationElementBlockProps {
   element: PlogElementType;
   fontClassName: string;
   textInlines: React.CSSProperties;
+  effectiveBg?: string;
+  themeStyle?: ThemeStyleId;
 }
 
 const SVG_PAD = 20;
@@ -174,7 +182,14 @@ export const AnnotationElementBlock: React.FC<AnnotationElementBlockProps> = ({
   element,
   fontClassName,
   textInlines,
+  effectiveBg,
+  themeStyle = 'default',
 }) => {
+  const isFlat = themeStyle === 'flat';
+  const isDarkBg = effectiveBg
+    ? getColorLuminance(parseRgbColor(effectiveBg) || [245, 245, 245]) < 0.45
+    : false;
+  const flatInk = resolveFlatInkColor(isDarkBg);
   const hasCard = !!element.bgColor && element.bgColor !== 'transparent';
   const dir: AnnotationTailDirection = element.tailDirection ?? 'bottom-left';
   const align: AnnotationTailAlign = element.tailAlign ?? 'center';
@@ -215,10 +230,19 @@ export const AnnotationElementBlock: React.FC<AnnotationElementBlockProps> = ({
     element.heightPct,
   ]);
 
-  const borderColor = element.borderColor || 'rgba(0,0,0,0.08)';
-  const borderWidth = element.borderWidth ?? 1;
-  const borderRadius = element.borderRadius ?? 16;
+  const borderColor = isFlat
+    ? isSubtleBorderColor(element.borderColor)
+      ? flatInk
+      : element.borderColor || flatInk
+    : element.borderColor || 'rgba(0,0,0,0.08)';
+  const borderWidth = isFlat
+    ? element.borderWidth === 0
+      ? 0
+      : Math.max(2, element.borderWidth ?? 2)
+    : element.borderWidth ?? 1;
+  const borderRadius = element.borderRadius ?? (isFlat ? 12 : 16);
   const useSvgBubble = hasCard && boxSize !== null && boxSize.w > 0 && boxSize.h > 0;
+  const bubbleFilter = isFlat ? 'none' : dropShadowOf(element.shadowLevel ?? 2);
 
   return (
     <div className={`relative inline-block max-w-full ${element.heightPct ? 'h-full' : ''}`}>
@@ -237,7 +261,8 @@ export const AnnotationElementBlock: React.FC<AnnotationElementBlockProps> = ({
             hasCard && !useSvgBubble && borderWidth > 0
               ? `${borderWidth}px solid ${borderColor}`
               : undefined,
-          boxShadow: hasCard && !useSvgBubble ? shadowOf(element.shadowLevel ?? 2) : 'none',
+          boxShadow:
+            hasCard && !useSvgBubble && !isFlat ? shadowOf(element.shadowLevel ?? 2) : 'none',
           ...textInlines,
         }}
       >
@@ -251,7 +276,7 @@ export const AnnotationElementBlock: React.FC<AnnotationElementBlockProps> = ({
             style={{
               left: -SVG_PAD,
               top: -SVG_PAD,
-              filter: dropShadowOf(element.shadowLevel ?? 2),
+              filter: bubbleFilter,
             }}
           >
             <path

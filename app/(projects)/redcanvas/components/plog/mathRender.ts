@@ -259,7 +259,18 @@ export async function waitForMathInElement(root: HTMLElement, timeoutMs = 10000)
   await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 }
 
-// 专用 Marked 实例：启用 GFM + 软换行，并注册数学公式扩展
+function pickContrastText(hex: string): string {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (full.length !== 6) return '#111827';
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.58 ? '#111827' : '#ffffff';
+}
+
+// 专用 Marked 实例：启用 GFM + 软换行，并注册数学公式 + 快捷高亮/着色扩展
 export const mdRenderer = new Marked({ gfm: true, breaks: true });
 mdRenderer.use({
   extensions: [
@@ -292,6 +303,79 @@ mdRenderer.use({
       },
       renderer(token) {
         return renderMath((token as unknown as { text: string }).text, false);
+      },
+    },
+    // 行内荧光高亮：==文字== 或 ==文字=={#ffe066}
+    {
+      name: 'inlineHighlight',
+      level: 'inline',
+      start(src: string) {
+        return src.indexOf('==');
+      },
+      tokenizer(src: string) {
+        const m = /^==([^=\n]+?)==(?:\{(#[0-9a-fA-F]{3,6})\})?/.exec(src);
+        if (!m) return undefined;
+        return {
+          type: 'inlineHighlight',
+          raw: m[0],
+          text: m[1],
+          color: m[2] || '',
+          tokens: this.lexer.inlineTokens(m[1]),
+        };
+      },
+      renderer(token) {
+        const t = token as unknown as { color: string; tokens: unknown[] };
+        const inner = this.parser.parseInline(t.tokens as Parameters<typeof this.parser.parseInline>[0]);
+        if (t.color) {
+          const textColor = pickContrastText(t.color);
+          return `<mark class="rc-hl rc-hl-custom" style="background-color:${escapeHtml(t.color)};color:${textColor};">${inner}</mark>`;
+        }
+        return `<mark class="rc-hl">${inner}</mark>`;
+      },
+    },
+    // 行内强调色文字：::文字::（跟随当前图文主题强调色）
+    {
+      name: 'inlineAccent',
+      level: 'inline',
+      start(src: string) {
+        return src.indexOf('::');
+      },
+      tokenizer(src: string) {
+        const m = /^::([^:\n]+?)::/.exec(src);
+        if (!m) return undefined;
+        return {
+          type: 'inlineAccent',
+          raw: m[0],
+          tokens: this.lexer.inlineTokens(m[1]),
+        };
+      },
+      renderer(token) {
+        const t = token as unknown as { tokens: unknown[] };
+        const inner = this.parser.parseInline(t.tokens as Parameters<typeof this.parser.parseInline>[0]);
+        return `<span class="rc-accent">${inner}</span>`;
+      },
+    },
+    // 行内自定义文字颜色：[文字]{#ff2442}（不冲突普通 Markdown 链接 [文字](url)）
+    {
+      name: 'inlineColor',
+      level: 'inline',
+      start(src: string) {
+        return src.indexOf('[');
+      },
+      tokenizer(src: string) {
+        const m = /^\[([^\]\n]+?)\]\{(#[0-9a-fA-F]{3,6})\}/.exec(src);
+        if (!m) return undefined;
+        return {
+          type: 'inlineColor',
+          raw: m[0],
+          color: m[2],
+          tokens: this.lexer.inlineTokens(m[1]),
+        };
+      },
+      renderer(token) {
+        const t = token as unknown as { color: string; tokens: unknown[] };
+        const inner = this.parser.parseInline(t.tokens as Parameters<typeof this.parser.parseInline>[0]);
+        return `<span class="rc-color" style="color:${escapeHtml(t.color)};">${inner}</span>`;
       },
     },
   ],

@@ -12,9 +12,18 @@ import {
   getCachedScreenBgColors,
   isBgDarkForStatus,
 } from '../../lib/colorExtractor';
+import {
+  CANVAS_BLUR_BASE_COLOR,
+  resolveCanvasBackground,
+} from '../../lib/canvasBackground';
+import type { ThemeStyleId } from '../../lib/themeStyle';
 
 interface DeviceWidgetBlockProps {
   element: PlogElementType;
+  /** 图文主题渐变（默认壁纸层跟随整个图文主题颜色） */
+  themeGradient?: { start: string; end: string };
+  /** 整体图文主题风格：flat 时移除外层阴影 */
+  themeStyle?: ThemeStyleId;
   onImageFallback?: (id: string, dataUrl: string) => void;
 }
 
@@ -295,6 +304,8 @@ const IosStatusIconsSvg: React.FC<{
 
 export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
   element,
+  themeGradient,
+  themeStyle = 'default',
   onImageFallback,
 }) => {
   const reactId = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -337,15 +348,15 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
     element.deviceSafeArea !== undefined
       ? element.deviceSafeArea
       : element.deviceStatusBarMode === 'off'
-      ? true
-      : true;
+        ? true
+        : true;
 
   const showStatusBar =
     element.deviceShowStatusBar !== undefined
       ? element.deviceShowStatusBar
       : element.deviceStatusBarMode !== undefined
-      ? element.deviceStatusBarMode !== 'off'
-      : model === 'iphone-pro' || model === 'ipad-pro';
+        ? element.deviceStatusBarMode !== 'off'
+        : model === 'iphone-pro' || model === 'ipad-pro';
 
   const bgMode: 'auto' | 'custom' =
     element.deviceScreenBgMode ||
@@ -363,15 +374,48 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
     element.deviceStatusTheme === 'light'
       ? true
       : element.deviceStatusTheme === 'dark' && element.deviceScreenBgMode !== undefined
-      ? false
-      : autoIsDark;
+        ? false
+        : autoIsDark;
 
   const statusColor = effectiveDarkBg ? '#ffffff' : '#0f1115';
   const showHomeBar = element.deviceShowHomeBar ?? false;
   const showGlare = element.deviceShowGlare ?? false;
-  const shadowLevel = element.shadowLevel ?? 3;
-  const objectFit = element.objectFit || 'cover';
+  const shadowLevel = themeStyle === 'flat' ? 0 : (element.shadowLevel ?? 3);
+  const objectFit = element.objectFit || 'contain';
+  const showWallpaper = objectFit === 'contain';
   const timeText = element.deviceTimeText || '9:41';
+
+  // ---- 屏幕壁纸层（复用 lib/canvasBackground.ts 的样式解析逻辑） ----
+  const wallpaperMode = element.deviceWallpaperMode || 'theme';
+  const wallpaperVariant =
+    wallpaperMode === 'theme' ? 'gradient' : element.deviceWallpaperVariant || 'gradient';
+  const wallpaperBgColor = element.deviceWallpaperColor || themeGradient?.start || '#1e293b';
+  const wallpaperGradStart =
+    wallpaperMode === 'theme'
+      ? themeGradient?.start || '#cbd5e1'
+      : element.deviceWallpaperGradientStart || themeGradient?.start || '#cbd5e1';
+  const wallpaperGradEnd =
+    wallpaperMode === 'theme'
+      ? themeGradient?.end || '#94a3b8'
+      : element.deviceWallpaperGradientEnd || themeGradient?.end || '#94a3b8';
+  const wallpaperBlurSrc = element.deviceWallpaperImageUrl || element.imageUrl || '';
+
+  const { style: wallpaperStyle, effectiveBgColor: wallpaperEffBg } = resolveCanvasBackground({
+    bgType: wallpaperVariant,
+    bgColor: wallpaperBgColor,
+    gradientStart: wallpaperGradStart,
+    gradientEnd: wallpaperGradEnd,
+  });
+
+  const contrastRefBg = showWallpaper ? wallpaperEffBg : screenBg;
+  const effectiveAutoIsDark = isBgDarkForStatus(contrastRefBg);
+  const resolvedDarkBg =
+    element.deviceStatusTheme === 'light'
+      ? true
+      : element.deviceStatusTheme === 'dark' && element.deviceScreenBgMode !== undefined
+        ? false
+        : effectiveAutoIsDark;
+  const resolvedStatusColor = resolvedDarkBg ? '#ffffff' : '#0f1115';
 
   const renderScreenImage = (
     isDesktop: boolean,
@@ -384,59 +428,191 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
 
     return (
       <div
-        className={`w-full h-full flex ${useLeftSafe ? 'flex-row' : 'flex-col'} overflow-hidden`}
-        style={{ backgroundColor: screenBg }}
+        className={`w-full h-full flex ${useLeftSafe ? 'flex-row' : 'flex-col'} relative overflow-hidden`}
+        style={showWallpaper ? wallpaperStyle : { backgroundColor: screenBg }}
       >
+        {/* 壁纸模糊图层（仅在 contain + custom + blur 时渲染） */}
+        {showWallpaper && wallpaperVariant === 'blur' && wallpaperBlurSrc && (
+          <div
+            className="absolute inset-0 overflow-hidden pointer-events-none"
+            style={{ backgroundColor: CANVAS_BLUR_BASE_COLOR }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={wallpaperBlurSrc}
+              crossOrigin={isRemoteUrl(wallpaperBlurSrc) ? 'anonymous' : undefined}
+              alt=""
+              className="w-full h-full object-cover blur-2xl scale-125 opacity-65"
+              draggable={false}
+            />
+            <div className="absolute inset-0 bg-black/10" />
+          </div>
+        )}
+
         {useTopSafe && (
           <div
-            className="w-full shrink-0"
+            className="w-full shrink-0 relative z-10"
             style={{
               height: `${topSafePct}%`,
-              backgroundColor: screenBg,
+              backgroundColor: showWallpaper ? 'transparent' : screenBg,
             }}
           />
         )}
         {useLeftSafe && (
           <div
-            className="h-full shrink-0"
+            className="h-full shrink-0 relative z-10"
             style={{
               width: `${leftSafePct}%`,
-              backgroundColor: screenBg,
+              backgroundColor: showWallpaper ? 'transparent' : screenBg,
             }}
           />
         )}
-        <div className="w-full h-full flex-1 min-w-0 min-h-0 relative overflow-hidden">
+        <div className="w-full flex-1 min-w-0 min-h-0 relative z-10 overflow-hidden">
           {element.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={element.imageUrl}
-              crossOrigin={isRemoteUrl(element.imageUrl) ? 'anonymous' : undefined}
-              alt=""
-              className="w-full h-full block"
-              style={{
-                objectFit,
-                objectPosition: objectFit === 'cover' ? 'top center' : 'center',
-              }}
-              draggable={false}
-              onError={() => {
-                const src = element.imageUrl;
-                if (src && src.startsWith('blob:') && onImageFallback) {
-                  fetch(src)
-                    .then((res) => res.blob())
-                    .then(async (blob) => {
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        const dataUrl = String(reader.result || '');
-                        if (dataUrl) onImageFallback(element.id, dataUrl);
-                      };
-                      reader.readAsDataURL(blob);
-                    })
-                    .catch(() => {});
-                }
-              }}
-            />
+            showWallpaper && model !== 'mac-window' ? (
+              /* 完整显示模式：在壁纸层之上留出充足呼吸感边距，并套上精致浏览器壳 UI */
+              <div
+                className="absolute inset-0 box-border flex items-center justify-center"
+                style={{
+                  padding: isDesktop ? '5.5% 7% 6.5%' : '7% 6.5% 8%',
+                }}
+              >
+                <div
+                  className="flex flex-col max-w-full max-h-full overflow-hidden"
+                  style={{
+                    borderRadius: isDesktop ? '7px' : '6px',
+                    border:
+                      themeStyle === 'flat'
+                        ? `1.5px solid ${resolvedDarkBg ? '#f5f1e8' : '#18181b'}`
+                        : `1px solid ${palette.windowOuterBorder}`,
+                    boxShadow:
+                      themeStyle === 'flat'
+                        ? 'none'
+                        : '0 10px 26px -6px rgba(0,0,0,0.32), 0 3px 10px -2px rgba(0,0,0,0.16)',
+                    backgroundColor: screenBg,
+                  }}
+                >
+                  {/* 迷你浏览器标题栏（纤细比例，适配样机缩放尺度） */}
+                  <div
+                    className="w-full shrink-0 flex items-center justify-between gap-1.5 px-1.5"
+                    style={{
+                      height: isDesktop ? '12px' : '10px',
+                      background:
+                        themeStyle === 'flat'
+                          ? resolvedDarkBg
+                            ? '#18181b'
+                            : '#f4f4f5'
+                          : palette.windowBarBg,
+                      borderBottom:
+                        themeStyle === 'flat'
+                          ? `1px solid ${resolvedDarkBg ? '#f5f1e8' : '#18181b'}`
+                          : `1px solid ${palette.windowBarBorder}`,
+                    }}
+                  >
+                    <div className="flex items-center gap-[2.5px] shrink-0">
+                      <span
+                        className="rounded-full inline-block"
+                        style={{
+                          width: isDesktop ? '4px' : '3.5px',
+                          height: isDesktop ? '4px' : '3.5px',
+                          backgroundColor: '#FF5F56',
+                        }}
+                      />
+                      <span
+                        className="rounded-full inline-block"
+                        style={{
+                          width: isDesktop ? '4px' : '3.5px',
+                          height: isDesktop ? '4px' : '3.5px',
+                          backgroundColor: '#FFBD2E',
+                        }}
+                      />
+                      <span
+                        className="rounded-full inline-block"
+                        style={{
+                          width: isDesktop ? '4px' : '3.5px',
+                          height: isDesktop ? '4px' : '3.5px',
+                          backgroundColor: '#27C93F',
+                        }}
+                      />
+                    </div>
+                    {element.deviceWindowUrl && (
+                      <div
+                        className="flex-1 min-w-0 max-w-[55%] mx-auto px-1 rounded-sm text-center truncate leading-none font-medium"
+                        style={{
+                          fontSize: isDesktop ? '5.5px' : '5px',
+                          paddingTop: '1px',
+                          paddingBottom: '1px',
+                          backgroundColor: palette.windowPillBg,
+                          color: palette.windowText,
+                        }}
+                      >
+                        {element.deviceWindowUrl}
+                      </div>
+                    )}
+                    <div className="w-[14px] shrink-0" />
+                  </div>
+
+                  {/* 截图画面区域（contain 等比完整呈现，受 flex min-h-0 严格限制在窗口内） */}
+                  <div className="flex-1 min-h-0 min-w-0 flex items-center justify-center overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={element.imageUrl}
+                      crossOrigin={isRemoteUrl(element.imageUrl) ? 'anonymous' : undefined}
+                      alt=""
+                      className="block max-w-full max-h-full w-auto h-auto object-contain"
+                      draggable={false}
+                      onError={() => {
+                        const src = element.imageUrl;
+                        if (src && src.startsWith('blob:') && onImageFallback) {
+                          fetch(src)
+                            .then((res) => res.blob())
+                            .then(async (blob) => {
+                              const reader = new FileReader();
+                              reader.onload = () => {
+                                const dataUrl = String(reader.result || '');
+                                if (dataUrl) onImageFallback(element.id, dataUrl);
+                              };
+                              reader.readAsDataURL(blob);
+                            })
+                            .catch(() => { });
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={element.imageUrl}
+                crossOrigin={isRemoteUrl(element.imageUrl) ? 'anonymous' : undefined}
+                alt=""
+                className="w-full h-full block"
+                style={{
+                  objectFit,
+                  objectPosition: objectFit === 'cover' ? 'top center' : 'center',
+                }}
+                draggable={false}
+                onError={() => {
+                  const src = element.imageUrl;
+                  if (src && src.startsWith('blob:') && onImageFallback) {
+                    fetch(src)
+                      .then((res) => res.blob())
+                      .then(async (blob) => {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          const dataUrl = String(reader.result || '');
+                          if (dataUrl) onImageFallback(element.id, dataUrl);
+                        };
+                        reader.readAsDataURL(blob);
+                      })
+                      .catch(() => { });
+                  }
+                }}
+              />
+            )
           ) : (
-            <DemoScreenContent isDesktop={isDesktop} darkTheme={effectiveDarkBg} />
+            <DemoScreenContent isDesktop={isDesktop} darkTheme={resolvedDarkBg} />
           )}
         </div>
       </div>
@@ -658,7 +834,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
                 x="84"
                 y="57.5"
                 textAnchor="middle"
-                fill={statusColor}
+                fill={resolvedStatusColor}
                 fontSize="16.5"
                 fontWeight="700"
                 fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif"
@@ -666,7 +842,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
               >
                 {timeText}
               </text>
-              <IosStatusIconsSvg x={306} cy={52} color={statusColor} scale={1} />
+              <IosStatusIconsSvg x={306} cy={52} color={resolvedStatusColor} scale={1} />
             </g>
           )}
 
@@ -720,7 +896,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
                 width="140"
                 height="5"
                 rx="2.5"
-                fill={effectiveDarkBg ? 'rgba(255,255,255,0.82)' : 'rgba(15,17,21,0.78)'}
+                fill={resolvedDarkBg ? 'rgba(255,255,255,0.82)' : 'rgba(15,17,21,0.78)'}
               />
             ) : (
               <rect
@@ -729,7 +905,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
                 width="180"
                 height="5"
                 rx="2.5"
-                fill={effectiveDarkBg ? 'rgba(255,255,255,0.82)' : 'rgba(15,17,21,0.78)'}
+                fill={resolvedDarkBg ? 'rgba(255,255,255,0.82)' : 'rgba(15,17,21,0.78)'}
               />
             )
           )}
@@ -884,14 +1060,14 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
               <text
                 x={sx + 22}
                 y={sy + 19}
-                fill={statusColor}
+                fill={resolvedStatusColor}
                 fontSize="12.5"
                 fontWeight="700"
                 fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
               >
                 {timeText}  Oct 10
               </text>
-              <IosStatusIconsSvg x={vw - sx - 84} cy={sy + 15} color={statusColor} scale={0.86} />
+              <IosStatusIconsSvg x={vw - sx - 84} cy={sy + 15} color={resolvedStatusColor} scale={0.86} />
             </g>
           )}
 
@@ -902,7 +1078,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
               width="190"
               height="4.5"
               rx="2.25"
-              fill={effectiveDarkBg ? 'rgba(255,255,255,0.8)' : 'rgba(15,17,21,0.75)'}
+              fill={resolvedDarkBg ? 'rgba(255,255,255,0.8)' : 'rgba(15,17,21,0.75)'}
             />
           )}
         </svg>
@@ -1106,13 +1282,13 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
               {!safeAreaEnabled && (
                 <path
                   d={`M ${sx + 11} ${sy} H ${sx + sw - 11} A 11 11 0 0 1 ${sx + sw} ${sy + 11} V ${sy + 24} H ${sx} V ${sy + 11} A 11 11 0 0 1 ${sx + 11} ${sy} Z`}
-                  fill={effectiveDarkBg ? 'rgba(15,17,22,0.52)' : 'rgba(255,255,255,0.68)'}
+                  fill={resolvedDarkBg ? 'rgba(15,17,22,0.52)' : 'rgba(255,255,255,0.68)'}
                 />
               )}
               <text
                 x={sx + 18}
                 y={sy + 16}
-                fill={statusColor}
+                fill={resolvedStatusColor}
                 fontSize="10.5"
                 fontWeight="700"
                 fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
@@ -1123,7 +1299,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
                 x={sx + sw - 16}
                 y={sy + 16}
                 textAnchor="end"
-                fill={statusColor}
+                fill={resolvedStatusColor}
                 fontSize="10.5"
                 fontWeight="600"
                 fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
@@ -1295,13 +1471,13 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
                   y={sy}
                   width={sw}
                   height="22"
-                  fill={effectiveDarkBg ? 'rgba(15,17,22,0.52)' : 'rgba(255,255,255,0.68)'}
+                  fill={resolvedDarkBg ? 'rgba(15,17,22,0.52)' : 'rgba(255,255,255,0.68)'}
                 />
               )}
               <text
                 x={sx + 16}
                 y={sy + 14}
-                fill={statusColor}
+                fill={resolvedStatusColor}
                 fontSize="10"
                 fontWeight="700"
                 fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
@@ -1312,7 +1488,7 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
                 x={sx + sw - 16}
                 y={sy + 14}
                 textAnchor="end"
-                fill={statusColor}
+                fill={resolvedStatusColor}
                 fontSize="10"
                 fontWeight="600"
                 fontFamily="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"
@@ -1334,12 +1510,12 @@ export const DeviceWidgetBlock: React.FC<DeviceWidgetBlockProps> = ({
     winAspect === '16:9'
       ? [880, 495]
       : winAspect === '4:3'
-      ? [840, 630]
-      : winAspect === '3:4'
-      ? [660, 880]
-      : winAspect === '1:1'
-      ? [760, 760]
-      : [880, 550]; // 16:10
+        ? [840, 630]
+        : winAspect === '3:4'
+          ? [660, 880]
+          : winAspect === '1:1'
+            ? [760, 760]
+            : [880, 550]; // 16:10
   const barH = 42;
   const totalW = aw;
   const totalH = ah + barH;

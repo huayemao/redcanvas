@@ -3,16 +3,32 @@
 import React from 'react';
 import { PlogElement as PlogElementType, SHADOW_PRESETS } from '../../types';
 import { Layers } from 'lucide-react';
+import { getColorLuminance, parseRgbColor } from '../../lib/svgRecolor';
+import {
+  isSubtleBorderColor,
+  resolveFlatInkColor,
+  themeShadow,
+  type ThemeStyleId,
+} from '../../lib/themeStyle';
 
 interface StackWidgetBlockProps {
   element: PlogElementType;
   textInlines?: React.CSSProperties;
+  effectiveBg?: string;
+  themeStyle?: ThemeStyleId;
 }
 
 export const StackWidgetBlock: React.FC<StackWidgetBlockProps> = ({
   element,
   textInlines,
+  effectiveBg,
+  themeStyle = 'default',
 }) => {
+  const isFlat = themeStyle === 'flat';
+  const isDarkBg = effectiveBg
+    ? getColorLuminance(parseRgbColor(effectiveBg) || [245, 245, 245]) < 0.45
+    : false;
+  const flatInk = resolveFlatInkColor(isDarkBg);
   const defaultImages = [
     '/screenshot.png',
     '/mockup_scene.webp',
@@ -41,9 +57,15 @@ export const StackWidgetBlock: React.FC<StackWidgetBlockProps> = ({
   const offsetSpread = element.stackOffset ?? 14;
   const isPolaroid = style === 'polaroid';
   const cardRadius = element.stackCardRadius ?? (isPolaroid ? 6 : 14);
-  const borderWidth = element.borderWidth ?? (isPolaroid ? 0 : 1);
-  const borderColor = element.borderColor || (isPolaroid ? 'transparent' : 'rgba(255,255,255,0.75)');
-  const shadow = SHADOW_PRESETS[element.shadowLevel ?? 3] || SHADOW_PRESETS[3];
+  const borderWidth = isFlat
+    ? Math.max(2, element.borderWidth ?? 2)
+    : element.borderWidth ?? (isPolaroid ? 0 : 1);
+  const borderColor = isFlat
+    ? isSubtleBorderColor(element.borderColor)
+      ? flatInk
+      : element.borderColor || flatInk
+    : element.borderColor || (isPolaroid ? 'transparent' : 'rgba(255,255,255,0.75)');
+  const shadow = themeShadow(themeStyle, SHADOW_PRESETS[element.shadowLevel ?? 3] || SHADOW_PRESETS[3]);
   const showCountBadge = element.showCountBadge !== false;
 
   // 容器尺寸留出旋转与错位的裕量，既保证边缘不被裁切，又保持整体饱满
@@ -118,6 +140,7 @@ export const StackWidgetBlock: React.FC<StackWidgetBlockProps> = ({
                   className="w-full h-full p-2 pb-6 bg-white flex flex-col justify-between"
                   style={{
                     borderRadius: `${cardRadius}px`,
+                    border: isFlat ? `${borderWidth}px solid ${borderColor}` : undefined,
                     boxShadow: shadow,
                   }}
                 >
@@ -156,8 +179,10 @@ export const StackWidgetBlock: React.FC<StackWidgetBlockProps> = ({
                     className="w-full h-full object-cover"
                     draggable={false}
                   />
-                  {/* 顶部高光层，提升立体杂志质感 */}
-                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/20 via-transparent to-white/10" />
+                  {/* 顶部高光层（默认柔和风启用，扁平插画风保持纯平面） */}
+                  {!isFlat && (
+                    <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/20 via-transparent to-white/10" />
+                  )}
                 </div>
               )}
             </div>
@@ -168,8 +193,14 @@ export const StackWidgetBlock: React.FC<StackWidgetBlockProps> = ({
       {/* 叠放张数角标（如：3 PHOTOS） */}
       {showCountBadge && (
         <div
-          className="absolute bottom-2 right-4 z-50 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/80 backdrop-blur-md border border-white/20 text-white shadow-xl pointer-events-none"
-          style={{ fontSize: '9px', fontWeight: 900 }}
+          className={`absolute bottom-2 right-4 z-50 flex items-center gap-1 px-2 py-0.5 rounded-full text-white pointer-events-none ${
+            isFlat ? 'bg-zinc-900 border-2' : 'bg-black/80 backdrop-blur-md border border-white/20 shadow-xl'
+          }`}
+          style={{
+            fontSize: '9px',
+            fontWeight: 900,
+            borderColor: isFlat ? flatInk : undefined,
+          }}
         >
           <Layers className="w-2.5 h-2.5 text-red-400" />
           <span className="tracking-wider">{N} 图叠放</span>

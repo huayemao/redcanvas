@@ -2,9 +2,10 @@
 
 import React from 'react';
 import { useStudioStore } from '../../store/useStudioStore';
-import { Sparkles, Palette, ChevronRight } from 'lucide-react';
+import { Sparkles, Palette, ChevronRight, Layers } from 'lucide-react';
 import { TextureControlSection, TextureConfig } from './TextureControlSection';
 import { CanvasSizeControl } from './CanvasSizeControl';
+import { THEME_STYLES } from '../../lib/themeStyle';
 
 export const CanvasControlTab: React.FC = () => {
   const {
@@ -25,11 +26,13 @@ export const CanvasControlTab: React.FC = () => {
     textureBlendMode,
     textureTarget,
     textureSize,
+    themeStyle,
     setBgTexture,
     setTextureOpacity,
     setTextureBlendMode,
     setTextureTarget,
     setTextureSize,
+    setThemeStyle,
     setActiveTab,
     setSelectedElementId,
     updateFloatingElement,
@@ -97,6 +100,62 @@ export const CanvasControlTab: React.FC = () => {
         >
           一键提色
         </button>
+      </div>
+
+      {/* 整体图文主题风格 · 一键切换（所有元素与控件自适应） */}
+      <div className="bg-white/[0.03] p-4 rounded-2xl border border-white/[0.06] space-y-3">
+        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest flex items-center justify-between">
+          <span className="flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-amber-400" />
+            <span>设计风格 · Theme Style</span>
+          </span>
+          <span className="text-white/25 font-mono">{THEME_STYLES.length} 种</span>
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          {THEME_STYLES.map((st) => {
+            const active = (themeStyle || 'default') === st.id;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setThemeStyle(st.id)}
+                className={`p-3 rounded-xl border text-left transition-all space-y-2 ${
+                  active
+                    ? 'border-red-500 bg-red-500/12 shadow-[0_0_0_1px_rgba(239,68,68,0.35)]'
+                    : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]'
+                }`}
+              >
+                {/* 迷你风格预览图 */}
+                <div className="h-9 rounded-lg bg-white/90 flex items-center justify-center gap-1.5 px-2 overflow-hidden">
+                  {st.id === 'flat' ? (
+                    <>
+                      <span className="w-6 h-5 rounded bg-amber-300 border-2 border-zinc-900" />
+                      <span className="w-8 h-4 rounded-full bg-rose-400 border-2 border-zinc-900" />
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-6 h-5 rounded bg-white border border-black/10 shadow-md" />
+                      <span className="w-8 h-4 rounded-full bg-zinc-900/90 shadow-sm border border-white/30" />
+                    </>
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-black ${active ? 'text-white' : 'text-white/80'}`}>
+                      {st.name}
+                    </span>
+                    <span className={`text-[9px] font-mono ${active ? 'text-red-300' : 'text-white/30'}`}>
+                      {st.enName}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-white/40 mt-0.5 leading-snug">
+                    {st.description}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 画布尺寸与比例（含自定义宽高） */}

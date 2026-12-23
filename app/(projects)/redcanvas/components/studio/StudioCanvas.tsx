@@ -29,6 +29,7 @@ export const StudioCanvas = forwardRef<HTMLDivElement, StudioCanvasProps>(({ onE
     textureBlendMode: _globalTextureBlendMode,
     textureTarget: _globalTextureTarget,
     textureSize: _globalTextureSize,
+    themeStyle,
     images,
     fontFamily,
     extractedColors,
@@ -45,6 +46,14 @@ export const StudioCanvas = forwardRef<HTMLDivElement, StudioCanvasProps>(({ onE
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [availWidth, setAvailWidth] = useState<number>(0);
+  const [centerGuides, setCenterGuides] = useState<{ vertical: boolean; horizontal: boolean }>({
+    vertical: false,
+    horizontal: false,
+  });
+  const handleGuidesChange = useCallback(
+    (g: { vertical: boolean; horizontal: boolean }) => setCenterGuides(g),
+    []
+  );
   const didInitRef = useRef(false);
 
   const fontConfig = FONTS.find((f) => f.id === fontFamily) || FONTS[0];
@@ -278,6 +287,11 @@ export const StudioCanvas = forwardRef<HTMLDivElement, StudioCanvasProps>(({ onE
             extractedColors?.textSecondary ||
             (getColorLuminance(parseRgbColor(effCanvasBg) || [15, 23, 42]) < 0.45 ? '#F8F6F2' : '#111827');
 
+          const themeGradient = {
+            start: extractedColors?.gradientStart || effGradientStart || effCanvasBg || '#cbd5e1',
+            end: extractedColors?.gradientEnd || effGradientEnd || effCanvasBg || '#94a3b8',
+          };
+
           return floatingOnly.map((el) => (
             <PlogElement
               key={el.id}
@@ -288,7 +302,10 @@ export const StudioCanvas = forwardRef<HTMLDivElement, StudioCanvasProps>(({ onE
               fontClassName={fontConfig.className}
               selectedId={selectedElementId}
               extractedColors={extractedColors}
+              themeGradient={themeGradient}
+              themeStyle={themeStyle}
               onEditElement={onEditElement}
+              onGuidesChange={handleGuidesChange}
               actions={{
                 setSelectedElementId,
                 updateElement: updateFloatingElement,
@@ -297,6 +314,32 @@ export const StudioCanvas = forwardRef<HTMLDivElement, StudioCanvasProps>(({ onE
             />
           ));
         })()}
+
+        {/* 拖拽辅助居中参考线（导出时自动隐藏） */}
+        {(centerGuides.vertical || centerGuides.horizontal) && (
+          <div className="hide-on-export absolute inset-0 pointer-events-none z-50">
+            {centerGuides.vertical && (
+              <div
+                className="absolute top-0 bottom-0 left-1/2 -translate-x-px w-px"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(to bottom, #ff2442 0, #ff2442 6px, transparent 6px, transparent 10px)',
+                  boxShadow: '0 0 6px rgba(255, 36, 66, 0.5)',
+                }}
+              />
+            )}
+            {centerGuides.horizontal && (
+              <div
+                className="absolute left-0 right-0 top-1/2 -translate-y-px h-px"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(to right, #ff2442 0, #ff2442 6px, transparent 6px, transparent 10px)',
+                  boxShadow: '0 0 6px rgba(255, 36, 66, 0.5)',
+                }}
+              />
+            )}
+          </div>
+        )}
 
         {/* =============================================================
             全画幅胶片颗粒与材质遮罩（整张图片/全部前景元素顶层覆盖）

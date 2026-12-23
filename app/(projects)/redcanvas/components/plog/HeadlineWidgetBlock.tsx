@@ -3,18 +3,22 @@
 import React from 'react';
 import { PlogElement as PlogElementType } from '../../types';
 import { resolveFontClass } from './elementUtils';
+import type { ThemeStyleId } from '../../lib/themeStyle';
 
 interface HeadlineWidgetBlockProps {
   element: PlogElementType;
   fontClassName: string;
   textInlines: React.CSSProperties;
+  themeStyle?: ThemeStyleId;
 }
 
 export const HeadlineWidgetBlock: React.FC<HeadlineWidgetBlockProps> = ({
   element,
   fontClassName,
   textInlines,
+  themeStyle = 'default',
 }) => {
+  const isFlat = themeStyle === 'flat';
   const baseSize = element.fontSize ?? 26;
   const titleColor = element.titleColor || element.color || '#111827';
   const subtitleColor = element.subtitleColor || element.color || '#44403C';
@@ -48,10 +52,10 @@ export const HeadlineWidgetBlock: React.FC<HeadlineWidgetBlockProps> = ({
       {/* 装饰短分割线 */}
       {showLine && (
         <span
-          className="my-2 rounded-full"
+          className={`my-2 ${isFlat ? '' : 'rounded-full'}`}
           style={{
-            width: `${Math.max(20, baseSize * 0.9)}px`,
-            height: '2.5px',
+            width: `${Math.max(20, baseSize * (isFlat ? 1.15 : 0.9))}px`,
+            height: isFlat ? '3px' : '2.5px',
             backgroundColor: accentColor,
           }}
         />
