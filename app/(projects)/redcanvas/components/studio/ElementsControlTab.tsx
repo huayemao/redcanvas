@@ -1211,19 +1211,68 @@ export const ElementPropertyPanel: React.FC = () => {
             {(selected.type === 'annotation' || selected.type === 'tag') && (
               <ColorField label="边框色" value={selected.borderColor || 'rgba(0,0,0,0.08)'} onChange={(v) => update({ borderColor: v })} />
             )}
-            {selected.type === 'annotation' && (
-              <SegmentField
-                label="尾巴方向"
-                value={selected.tailDirection ?? 'bottom-left'}
-                options={[
-                  { value: 'bottom-left', label: '↙ 左下' },
-                  { value: 'bottom-right', label: '↘ 右下' },
-                  { value: 'top-left', label: '↖ 左上' },
-                  { value: 'top-right', label: '↗ 右上' },
-                ]}
-                onChange={(v) => update({ tailDirection: v as PlogElement['tailDirection'] })}
-              />
-            )}
+            {selected.type === 'annotation' && (() => {
+              const curDir = selected.tailDirection ?? 'bottom-left';
+              const isHorizontalCardinal = curDir === 'top' || curDir === 'bottom';
+              const isVerticalCardinal = curDir === 'left' || curDir === 'right';
+              const directionGrid: Array<{ value: NonNullable<PlogElement['tailDirection']>; label: string }> = [
+                { value: 'top-left', label: '↖ 左上斜' },
+                { value: 'top', label: '↑ 正上' },
+                { value: 'top-right', label: '↗ 右上斜' },
+                { value: 'left', label: '← 正左' },
+                { value: 'none', label: '○ 无箭头' },
+                { value: 'right', label: '→ 正右' },
+                { value: 'bottom-left', label: '↙ 左下斜' },
+                { value: 'bottom', label: '↓ 正下' },
+                { value: 'bottom-right', label: '↘ 右下斜' },
+              ];
+              return (
+                <div className="mt-2 space-y-2">
+                  <div>
+                    <FieldLabel>箭头三角形朝向（正方向 & 斜角）</FieldLabel>
+                    <div className="grid grid-cols-3 gap-1 rounded-xl p-1 bg-white/[0.03] border border-white/[0.06]">
+                      {directionGrid.map((item) => {
+                        const active = curDir === item.value;
+                        return (
+                          <button
+                            key={item.value}
+                            type="button"
+                            onClick={() => update({ tailDirection: item.value })}
+                            className={`py-1.5 px-1 rounded-lg text-[11px] font-bold transition-colors flex items-center justify-center ${
+                              active
+                                ? 'bg-white/15 text-white shadow-sm'
+                                : 'text-white/55 hover:text-white/85 hover:bg-white/[0.04]'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  {(isHorizontalCardinal || isVerticalCardinal) && (
+                    <SegmentField
+                      label="箭头边上位置"
+                      value={selected.tailAlign ?? 'center'}
+                      options={
+                        isHorizontalCardinal
+                          ? [
+                              { value: 'start', label: '靠左' },
+                              { value: 'center', label: '居中' },
+                              { value: 'end', label: '靠右' },
+                            ]
+                          : [
+                              { value: 'start', label: '靠上' },
+                              { value: 'center', label: '居中' },
+                              { value: 'end', label: '靠下' },
+                            ]
+                      }
+                      onChange={(v) => update({ tailAlign: v as PlogElement['tailAlign'] })}
+                    />
+                  )}
+                </div>
+              );
+            })()}
             {selected.type === 'tag' && (
               <NumberField
                 label="边框(px)"

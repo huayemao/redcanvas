@@ -103,6 +103,19 @@ export type DeviceFinish =
 
 export type DeviceStatusBarMode = 'off' | 'overlay' | 'solid';
 
+export type AnnotationTailDirection =
+  | 'top-left'
+  | 'top'
+  | 'top-right'
+  | 'left'
+  | 'none'
+  | 'right'
+  | 'bottom-left'
+  | 'bottom'
+  | 'bottom-right';
+
+export type AnnotationTailAlign = 'start' | 'center' | 'end';
+
 export interface PlogElement {
   id: string;
   type: PlogElementType;
@@ -162,8 +175,10 @@ export interface PlogElement {
   assetKind?: 'bitmap' | 'vector';
 
   // ---- annotation 专属 ----
-  /** 气泡尾巴方向（指向被注释内容），默认 'bottom-left' */
-  tailDirection?: 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+  /** 气泡箭头三角形朝向（支持上下左右 4 个正方向 + 四角 45° 斜向 + 无箭头），默认 'bottom-left' */
+  tailDirection?: AnnotationTailDirection;
+  /** 正方向（top/bottom/left/right）时箭头在边上的落点位置：靠前 / 居中 / 靠后，默认 'center' */
+  tailAlign?: AnnotationTailAlign;
 
   // ---- 控件专属字段组 (Widget Field Group) ----
   // 1. 时间戳控件专属
