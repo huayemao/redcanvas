@@ -27,8 +27,27 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
   onChange,
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
+  const bodyAreaRef = useRef<HTMLTextAreaElement>(null);
   const styleId: ArtCardStyleId = element.artCardStyle || 'poster';
   const currentPreset = ART_CARD_PRESETS.find((p) => p.id === styleId) || ART_CARD_PRESETS[1];
+
+  /** 在正文选区外包裹快捷 Markdown 高亮/着色语法 */
+  const wrapBodySelection = (prefix: string, suffix: string, fallback = '重点文字') => {
+    const el = bodyAreaRef.current;
+    const value = element.artCardBody ?? currentPreset.artCardBody;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    const picked = start !== end ? value.slice(start, end) : fallback;
+    const next = value.slice(0, start) + prefix + picked + suffix + value.slice(end);
+    onChange({ artCardBody: next });
+    if (el) {
+      requestAnimationFrame(() => {
+        el.focus();
+        const selStart = start + prefix.length;
+        el.setSelectionRange(selStart, selStart + picked.length);
+      });
+    }
+  };
 
   const [candidates, setCandidates] = useState<PaletteCandidate[]>([]);
   const [selectedCandId, setSelectedCandId] = useState<string | null>(null);
@@ -201,13 +220,54 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
         </div>
 
         {styleId !== 'poster' && (
-          <div>
-            <span className="block text-[10px] text-white/45 mb-1">正文 / 诗句 / 配文</span>
+          <div className="space-y-1.5">
+            <span className="block text-[10px] text-white/45">正文 / 诗句 / 配文（支持 Markdown）</span>
+            <div className="flex items-center gap-1 flex-wrap">
+              <button
+                type="button"
+                onClick={() => wrapBodySelection('**', '**', '加粗')}
+                className="px-2 py-0.5 rounded-md text-[10px] font-black bg-white/[0.06] text-white/80 hover:bg-white/[0.12]"
+              >
+                B
+              </button>
+              <button
+                type="button"
+                onClick={() => wrapBodySelection('==', '==', '高亮')}
+                className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30"
+              >
+                高亮
+              </button>
+              <button
+                type="button"
+                onClick={() => wrapBodySelection('::', '::', '强调')}
+                className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-400/30"
+              >
+                强调色
+              </button>
+              <button
+                type="button"
+                onClick={() => wrapBodySelection('==', '=={#fde047}', '黄底')}
+                className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#fde047] text-[#111827]"
+              >
+                黄底
+              </button>
+              {['#ef4444', '#3b82f6', '#10b981', '#f59e0b'].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => wrapBodySelection('[', `]{${c}}`, '彩色字')}
+                  className="w-4 h-4 rounded-full border border-white/25 hover:scale-110 transition-transform"
+                  style={{ backgroundColor: c }}
+                />
+              ))}
+            </div>
             <textarea
+              ref={bodyAreaRef}
               rows={3}
               value={element.artCardBody ?? currentPreset.artCardBody}
               onChange={(e) => onChange({ artCardBody: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs focus:outline-none focus:border-white/25 resize-y"
+              placeholder="支持 **粗体** / ==高亮== / ::强调:: / [文字]{#ef4444} / $公式$"
+              className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs font-mono focus:outline-none focus:border-white/25 resize-y"
             />
           </div>
         )}

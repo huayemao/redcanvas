@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { ArtCardStyleId, PlogElement as PlogElementType, SHADOW_PRESETS } from '../../types';
-import { resolveFontClass } from './elementUtils';
+import { resolveFontClass, mixColorAlpha } from './elementUtils';
+import { mdRenderer, ensureMathBlockParagraph, typesetMathInElement } from './mathRender';
 import { getColorLuminance, parseRgbColor } from '../../lib/svgRecolor';
 import {
   isSubtleBorderColor,
@@ -10,6 +11,68 @@ import {
   themeShadow,
   type ThemeStyleId,
 } from '../../lib/themeStyle';
+
+/** 卡片内紧凑 Markdown 渲染器（复用完整编辑器的 mdRenderer：支持 GFM、高亮 ==...==、着色 [字]{#hex}、::强调:: 与数学公式） */
+const CardMarkdownText: React.FC<{
+  content: string;
+  accentColor: string;
+  textColor: string;
+  isFlat: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}> = ({ content, accentColor, textColor, isFlat, className = '', style }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const lastHtmlRef = useRef<string>('');
+
+  const html = useMemo(() => {
+    if (!content) return '';
+    try {
+      return mdRenderer.parse(ensureMathBlockParagraph(content), { async: false }) as string;
+    } catch {
+      return content;
+    }
+  }, [content]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || lastHtmlRef.current === html) return;
+    lastHtmlRef.current = html;
+    root.innerHTML = html;
+    if (root.querySelector('[data-mj-tex]')) {
+      void typesetMathInElement(root);
+    }
+  }, [html]);
+
+  const hlBg = isFlat ? mixColorAlpha(accentColor, 0.85) : mixColorAlpha(accentColor, 0.28);
+  const hlColor = isFlat
+    ? getColorLuminance(parseRgbColor(accentColor) || [37, 99, 235]) > 0.55
+      ? '#111827'
+      : '#ffffff'
+    : 'inherit';
+
+  const cssVars = {
+    '--lt-accent': accentColor,
+    '--lt-emphasis': textColor,
+    '--lt-hl-bg': hlBg,
+    '--lt-hl-color': hlColor,
+  } as React.CSSProperties;
+
+  return (
+    <div
+      ref={rootRef}
+      style={{ ...cssVars, ...style }}
+      className={[
+        '[&>p]:my-0.5 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0',
+        '[&_strong]:font-black [&_em]:italic',
+        '[&_ul]:list-disc [&_ul]:pl-4 [&_ul]:my-1 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:my-1',
+        '[&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-current/10 [&_code]:text-[0.9em]',
+        '[&_mark.rc-hl]:px-1 [&_mark.rc-hl]:py-0.5 [&_mark.rc-hl]:rounded-[3px] [&_mark.rc-hl:not(.rc-hl-custom)]:bg-[var(--lt-hl-bg)] [&_mark.rc-hl:not(.rc-hl-custom)]:text-[var(--lt-hl-color)]',
+        '[&_.rc-accent]:text-[var(--lt-accent)] [&_.rc-accent]:font-bold',
+        className,
+      ].join(' ')}
+    />
+  );
+};
 
 export interface ArtCardStylePreset {
   id: ArtCardStyleId;
@@ -264,20 +327,26 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         {/* 1. 三栏杂志卡 (magazine) */}
         {styleId === 'magazine' && (
           <div className="grid grid-cols-3 gap-2.5 pt-1 text-[8px] leading-relaxed">
-            <div className="space-y-1 opacity-80 whitespace-pre-wrap">
+            <div className="space-y-1 opacity-80">
               <div className="font-serif font-bold text-[10px] mb-1">{footerLeft || 'Benefits:'}</div>
-              <div>{meta}</div>
+              <CardMarkdownText content={meta} accentColor={accentColor} textColor={textColor} isFlat={isFlat} />
             </div>
             <div className="text-center space-y-1.5">
-              <div className="font-serif font-bold text-[11px]">{title}</div>
+              <CardMarkdownText
+                content={title}
+                accentColor={accentColor}
+                textColor={textColor}
+                isFlat={isFlat}
+                className="font-serif font-bold text-[11px]"
+              />
               {tags.slice(0, 4).map((t, i) => (
                 <div key={i} className="opacity-75 leading-tight">
                   {t}
                 </div>
               ))}
             </div>
-            <div className="text-right opacity-80 leading-relaxed whitespace-pre-wrap">
-              {body}
+            <div className="text-right opacity-80 leading-relaxed">
+              <CardMarkdownText content={body} accentColor={accentColor} textColor={textColor} isFlat={isFlat} />
             </div>
           </div>
         )}
@@ -285,9 +354,13 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         {/* 2. 复古海报卡 (poster) */}
         {styleId === 'poster' && (
           <div className="space-y-2.5">
-            <div className="font-serif font-black text-[22px] leading-[1.02] tracking-tight whitespace-pre-wrap">
-              {title}
-            </div>
+            <CardMarkdownText
+              content={title}
+              accentColor={accentColor}
+              textColor={textColor}
+              isFlat={isFlat}
+              className="font-serif font-black text-[22px] leading-[1.02] tracking-tight"
+            />
             {tags.length > 0 && (
               <div className="grid grid-cols-3 gap-1.5 pt-1">
                 {tags.slice(0, 9).map((t, i) => (
@@ -330,8 +403,20 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
                 <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z" />
               </svg>
             </div>
-            <div className="text-[10px] font-black tracking-wide">{title}</div>
-            <p className="text-[8.5px] leading-relaxed opacity-85 whitespace-pre-wrap">{body}</p>
+            <CardMarkdownText
+              content={title}
+              accentColor={accentColor}
+              textColor={textColor}
+              isFlat={isFlat}
+              className="text-[10px] font-black tracking-wide"
+            />
+            <CardMarkdownText
+              content={body}
+              accentColor={accentColor}
+              textColor={textColor}
+              isFlat={isFlat}
+              className="text-[8.5px] leading-relaxed opacity-85"
+            />
             <div className="flex items-center gap-2 pt-1 text-[7.5px] opacity-65">
               {footerLeft && (
                 <span className="px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${subtleLine}` }}>
@@ -362,10 +447,10 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
               </span>
             </div>
             <div
-              className="flex-1 flex items-center justify-center py-1 font-serif text-[11px] leading-[1.9] tracking-[0.2em] whitespace-pre-wrap"
+              className="flex-1 flex items-center justify-center py-1 font-serif text-[11px] leading-[1.9] tracking-[0.2em]"
               style={{ writingMode: 'vertical-rl', maxHeight: '132px' }}
             >
-              {body}
+              <CardMarkdownText content={body} accentColor={accentColor} textColor={textColor} isFlat={isFlat} />
             </div>
           </div>
         )}
@@ -373,14 +458,22 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         {/* 5. 暖橘编辑卡 (editorial) */}
         {styleId === 'editorial' && (
           <div className="grid grid-cols-2 gap-2 items-end pt-1">
-            <div className="text-[7.5px] leading-snug opacity-80 font-mono whitespace-pre-wrap">
-              {body}
-            </div>
+            <CardMarkdownText
+              content={body}
+              accentColor={accentColor}
+              textColor={textColor}
+              isFlat={isFlat}
+              className="text-[7.5px] leading-snug opacity-80 font-mono"
+            />
             <div className="text-right flex flex-col items-end justify-end">
               {meta && <span className="text-[6.5px] opacity-65 mb-0.5">{meta}</span>}
-              <div className="font-serif font-black text-[18px] leading-[0.98] tracking-tight whitespace-pre-wrap">
-                {title}
-              </div>
+              <CardMarkdownText
+                content={title}
+                accentColor={accentColor}
+                textColor={textColor}
+                isFlat={isFlat}
+                className="font-serif font-black text-[18px] leading-[0.98] tracking-tight"
+              />
             </div>
           </div>
         )}
@@ -394,9 +487,13 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
               <span>{footerRight || 'rational'}</span>
             </div>
             <div className="relative flex items-center justify-center py-1">
-              <p className="text-[9.5px] leading-relaxed font-serif text-center opacity-90 whitespace-pre-wrap">
-                {body}
-              </p>
+              <CardMarkdownText
+                content={body}
+                accentColor={accentColor}
+                textColor={textColor}
+                isFlat={isFlat}
+                className="text-[9.5px] leading-relaxed font-serif text-center opacity-90"
+              />
               {/* 中央金色古典徽章 */}
               <div
                 className="absolute w-11 h-11 rounded-full flex items-center justify-center pointer-events-none"

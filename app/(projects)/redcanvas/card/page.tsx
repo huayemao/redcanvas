@@ -56,11 +56,11 @@ export default function ArtCardSubAppPage() {
     }
   }, []);
   const [frame, setFrame] = useState<StandaloneFrameConfig>({
-    bgType: 'color',
+    bgType: 'transparent',
     bgColor: '#09090b',
     gradientStart: '#1e1b4b',
     gradientEnd: '#312e81',
-    framePadding: 36,
+    framePadding: 16,
     frameRadius: 0,
     cardWidth: 360,
   });

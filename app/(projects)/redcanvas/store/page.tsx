@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { CollageWidgetBlock } from '../components/plog/CollageWidgetBlock';
 import { ArtCardWidgetBlock, ART_CARD_PRESETS } from '../components/plog/ArtCardWidgetBlock';
-import type { ArtCardStyleId, CollageLayoutId, PlogElement } from '../types';
+import { DeviceWidgetBlock } from '../components/plog/DeviceWidgetBlock';
+import type { ArtCardStyleId, CollageLayoutId, DeviceModel, PlogElement } from '../types';
 
-type StoreCategory = 'all' | 'card' | 'collage';
+type StoreCategory = 'all' | 'device' | 'card' | 'collage';
 
 const DEMO_IMAGES = [
   '/screenshot.png',
@@ -25,7 +26,7 @@ interface StoreTemplateItem {
   id: string;
   title: string;
   subtitle: string;
-  category: 'card' | 'collage';
+  category: 'device' | 'card' | 'collage';
   href: string;
   footerLabel: string;
   renderPreview: () => React.ReactNode;
@@ -80,6 +81,46 @@ function makeCollageElement(layout: CollageLayoutId, aspect: PlogElement['collag
   };
 }
 
+function makeDeviceElement(model: DeviceModel): PlogElement {
+  return {
+    id: `store-device-${model}`,
+    type: 'device',
+    content: model,
+    x: 0,
+    y: 0,
+    zIndex: 1,
+    deviceModel: model,
+    deviceFinish: model === 'macbook-pro' || model === 'studio-display' ? 'white-silver' : 'space-black',
+    deviceOrientation: 'portrait',
+    deviceShowNotch: true,
+    deviceSafeArea: true,
+    deviceShowStatusBar: model === 'iphone-pro' || model === 'ipad-pro',
+    deviceScreenBgMode: 'auto',
+    deviceStatusTheme: 'auto',
+    deviceShowHomeBar: model === 'iphone-pro',
+    deviceShowGlare: false,
+    deviceTimeText: '9:41',
+    deviceWindowUrl: 'redcanvas.app',
+    deviceWindowAspect: '16:10',
+    imageUrl: '/screenshot.png',
+    objectFit: 'contain',
+    shadowLevel: 2,
+  };
+}
+
+const DEVICE_ITEMS: Array<{
+  model: DeviceModel;
+  title: string;
+  subtitle: string;
+  previewWidth: string;
+}> = [
+  { model: 'iphone-pro', title: 'iPhone 16 Pro 样机', subtitle: '设备样机 · 钛金属旗舰手机', previewWidth: 'w-[126px]' },
+  { model: 'macbook-pro', title: 'MacBook Pro 样机', subtitle: '设备样机 · 16" Liquid Retina XDR', previewWidth: 'w-[250px]' },
+  { model: 'ipad-pro', title: 'iPad Pro M4 样机', subtitle: '设备样机 · 超窄全面屏平板', previewWidth: 'w-[175px]' },
+  { model: 'studio-display', title: 'Studio Display 样机', subtitle: '设备样机 · 27" 5K 桌面显示器', previewWidth: 'w-[235px]' },
+  { model: 'mac-window', title: 'macOS 窗口样机', subtitle: '设备样机 · 原生浏览器窗口', previewWidth: 'w-[240px]' },
+];
+
 const COLLAGE_ITEMS: Array<{
   layout: CollageLayoutId;
   title: string;
@@ -95,6 +136,23 @@ const COLLAGE_ITEMS: Array<{
 ];
 
 const ALL_TEMPLATES: StoreTemplateItem[] = [
+  // 5 款设备样机模板
+  ...DEVICE_ITEMS.map((item) => ({
+    id: `device-${item.model}`,
+    title: item.title,
+    subtitle: item.subtitle,
+    category: 'device' as const,
+    href: `/device?model=${encodeURIComponent(item.model)}`,
+    footerLabel: '免费使用',
+    renderPreview: () => (
+      <div className={`${item.previewWidth} mx-auto`}>
+        <DeviceWidgetBlock
+          element={makeDeviceElement(item.model)}
+          themeGradient={{ start: '#e2e8f0', end: '#cbd5e1' }}
+        />
+      </div>
+    ),
+  })),
   // 6 款收藏卡片排版模板
   ...ART_CARD_PRESETS.map((preset) => ({
     id: `card-${preset.id}`,
@@ -154,6 +212,7 @@ export default function StorePage() {
             {(
               [
                 { id: 'all', label: '全部模板' },
+                { id: 'device', label: '设备样机' },
                 { id: 'card', label: '收藏卡片' },
                 { id: 'collage', label: '宫格拼图' },
               ] as const
@@ -196,7 +255,7 @@ export default function StorePage() {
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#f5f5f7] dark:bg-white/[0.07] text-[#6e6e73] dark:text-white/60 shrink-0">
-                  {item.category === 'card' ? '收藏卡' : '拼图'}
+                  {item.category === 'device' ? '样机' : item.category === 'card' ? '收藏卡' : '拼图'}
                 </span>
               </div>
 

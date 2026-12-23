@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Download, Loader2, Sparkles, LayoutGrid, CreditCard, ArrowLeft } from 'lucide-react';
+import { Download, Loader2, Sparkles, LayoutGrid, CreditCard, Smartphone, ArrowLeft } from 'lucide-react';
 import { resolveCanvasBackground } from '../../lib/canvasBackground';
 import { exportElementToImage, waitForCanvasReady } from '../../lib/exportUtils';
 import { THEME_STYLES, type ThemeStyleId } from '../../lib/themeStyle';
@@ -18,7 +18,7 @@ export interface StandaloneFrameConfig {
 }
 
 interface WidgetStandaloneShellProps {
-  activeApp: 'collage' | 'card';
+  activeApp: 'collage' | 'card' | 'device';
   title: string;
   subtitle: string;
   exportFileName: string;
@@ -132,6 +132,17 @@ export const WidgetStandaloneShell: React.FC<WidgetStandaloneShellProps> = ({
           >
             <CreditCard className="w-3.5 h-3.5" />
             <span>收藏卡片</span>
+          </Link>
+          <Link
+            href="/device"
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+              activeApp === 'device'
+                ? 'bg-red-500 text-white shadow-sm'
+                : 'text-white/55 hover:text-white'
+            }`}
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span>设备样机</span>
           </Link>
           <Link
             href="/app"
