@@ -212,3 +212,86 @@ html.dark body {
   --tw-ring-color: transparent !important;
   box-shadow: none !important;
 }
+
+/* ============================================================================
+   编辑器工作台浅色模式适配（仅作用于 .rc-editor-chrome 外壳与控件栏，
+   严格排除 [data-canvas-scaler] 与 [data-standalone-canvas] 内部的用户画布作品）
+   ============================================================================ */
+html:not(.dark) .rc-editor-chrome {
+  background-color: #f5f5f7 !important;
+  color: #1d1d1f !important;
+}
+
+html:not(.dark) .rc-editor-chrome aside,
+html:not(.dark) .rc-editor-chrome [class*="bg-[#0f0f0f]"],
+html:not(.dark) .rc-editor-chrome [class*="bg-[#0e0e11]"],
+html:not(.dark) .rc-editor-chrome [class*="bg-[#111114]"],
+html:not(.dark) .rc-editor-chrome [class*="bg-[#0a0a0a]"]:not([data-standalone-canvas]):not([data-standalone-canvas] *):not([data-canvas-scaler] *),
+html:not(.dark) .rc-editor-chrome [class*="bg-[#09090b]"]:not([data-standalone-canvas]):not([data-standalone-canvas] *):not([data-canvas-scaler] *) {
+  background-color: #ffffff !important;
+}
+
+html:not(.dark) .rc-editor-chrome header[class*="bg-[#09090b]"] {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+
+html:not(.dark) .rc-editor-chrome [class*="bg-white/[0.02]"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="bg-white/[0.03]"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="bg-white/[0.04]"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+  background-color: rgba(0, 0, 0, 0.035) !important;
+}
+
+html:not(.dark) .rc-editor-chrome [class*="bg-white/[0.06]"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="bg-white/[0.08]"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="bg-white/15"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="bg-white/20"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+  background-color: rgba(0, 0, 0, 0.07) !important;
+}
+
+html:not(.dark) .rc-editor-chrome [class*="bg-black/"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) .rc-editor-chrome [class*="border-white/"]:not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+  border-color: rgba(0, 0, 0, 0.09) !important;
+}
+
+html:not(.dark) .rc-editor-chrome [class*="text-white"]:not([class*="bg-red-"]):not([class*="bg-black"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+  color: #1d1d1f !important;
+}
+
+html:not(.dark) .rc-editor-chrome [class*="text-white/5"]:not([class*="bg-red-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/4"]:not([class*="bg-red-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/3"]:not([class*="bg-red-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/2"]:not([class*="bg-red-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+  color: #6e6e73 !important;
+}
+
+/* 浅色模式下选中态的纯白按钮翻转为深墨底白字，保证高对比 */
+html:not(.dark) .rc-editor-chrome button.bg-white:not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+  background-color: #1d1d1f !important;
+  color: #ffffff !important;
+}
+
+/* 红色主按钮在浅色模式下保持白字 */
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500"],
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500"] * {
+  color: #ffffff !important;
+}
+
+/* 浅色模式下红色选中态浅底按钮文字保持可读深红 */
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500/15"],
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500/12"] {
+  background-color: rgba(239, 68, 68, 0.1) !important;
+  color: #dc2626 !important;
+}
+
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500/15"] *,
+html:not(.dark) .rc-editor-chrome [class*="bg-red-500/12"] * {
+  color: #dc2626 !important;
+}
+
+html:not(.dark) .rc-editor-chrome select option {
+  background-color: #ffffff !important;
+  color: #1d1d1f !important;
+}

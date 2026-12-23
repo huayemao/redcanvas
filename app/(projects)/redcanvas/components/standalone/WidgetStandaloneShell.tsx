@@ -89,7 +89,7 @@ export const WidgetStandaloneShell: React.FC<WidgetStandaloneShellProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-white flex flex-col">
+    <div className="rc-editor-chrome min-h-screen bg-[#f5f5f7] dark:bg-[#09090b] text-[#1d1d1f] dark:text-white flex flex-col transition-colors">
       {/* 顶部导航与导出栏 */}
       <header className="sticky top-0 z-30 h-14 px-4 lg:px-6 border-b border-white/[0.08] bg-[#09090b]/90 backdrop-blur-xl flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -294,10 +294,11 @@ export const WidgetStandaloneShell: React.FC<WidgetStandaloneShellProps> = ({
         </aside>
 
         {/* 右侧中央成图预览舞台 */}
-        <main className="flex-1 flex items-center justify-center p-6 lg:p-10 overflow-auto bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:20px_20px]">
+        <main className="flex-1 flex items-center justify-center p-6 lg:p-10 overflow-auto bg-[#f5f5f7] dark:bg-[#09090b] bg-[radial-gradient(#00000012_1px,transparent_1px)] dark:bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:20px_20px]">
           <div
             ref={exportRef}
-            className="relative transition-all duration-200 overflow-hidden"
+            data-standalone-canvas="true"
+            className="relative transition-all duration-200 overflow-hidden shrink-0"
             style={{
               ...bgResolved.style,
               padding: `${frame.framePadding}px`,

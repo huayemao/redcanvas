@@ -239,7 +239,7 @@ const AppPage: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen bg-[#0a0a0a] text-white selection:bg-red-500/40"
+      className="rc-editor-chrome min-h-screen bg-[#f5f5f7] dark:bg-[#0a0a0a] text-[#1d1d1f] dark:text-white selection:bg-red-500/40"
       onClick={clearSelectionOnBlankClick}
     >
       <main
@@ -295,7 +295,7 @@ const AppPage: React.FC = () => {
 
         {/* Right Panel - Canvas & Export */}
         <section
-          className="flex-1 bg-gradient-to-br from-[#0a0a0a] via-[#0d0d0d] to-[#0a0a0a] relative overflow-hidden"
+          className="flex-1 bg-[#f5f5f7] dark:bg-gradient-to-br dark:from-[#0a0a0a] dark:via-[#0d0d0d] dark:to-[#0a0a0a] relative overflow-hidden"
           onClick={clearSelectionOnBlankClick}
         >
           {/* Mobile top bar：编辑 + 导入导出（抽屉外，便于随时存读档） */}
