@@ -15,6 +15,8 @@ import { Sparkles, Loader2 } from 'lucide-react';
 interface ArtCardWidgetControlsProps {
   element: PlogElement;
   onChange: (partial: Partial<PlogElement>) => void;
+  /** 独立子应用中主图与文案已展示在右侧/预览图下方时，隐藏左侧重复项 */
+  hidePrimaryContent?: boolean;
 }
 
 const CARD_PALETTE_TONES: Array<{ id: string; label: string }> = [
@@ -43,6 +45,7 @@ const CARD_COLOR_THEMES: Array<{
 export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
   element,
   onChange,
+  hidePrimaryContent = false,
 }) => {
   const bodyAreaRef = useRef<HTMLTextAreaElement>(null);
   const styleId: ArtCardStyleId = element.artCardStyle || 'poster';
@@ -130,12 +133,157 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. 六大收藏卡版式预设（仅切换排版结构，不覆盖当前配色） */}
-      <div className="space-y-2">
-        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-          排版版式 · Layout（独立组合）
-        </label>
-        <div className="grid grid-cols-2 gap-1.5">
+      {/* 1. 核心必填字段置顶（主图 + 文案），子应用将其放到右侧/预览下方时自动隐藏避免重复 */}
+      {!hidePrimaryContent && (
+        <>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                卡片主图
+              </label>
+              <div className="flex items-center gap-1">
+                {(['1:1', '4:5', '3:4', '4:3'] as const).map((asp) => (
+                  <button
+                    key={asp}
+                    type="button"
+                    onClick={() => onChange({ artCardImageAspect: asp })}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold ${
+                      (element.artCardImageAspect || '1:1') === asp
+                        ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                        : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900 dark:bg-white/[0.04] dark:text-white/50 dark:hover:text-white'
+                    }`}
+                  >
+                    {asp}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <ImagePickerField
+              value={element.imageUrl || ''}
+              placeholder="/screenshot.png 或 https://..."
+              onChange={(url) => onChange({ imageUrl: url })}
+              onFileLoaded={(url) => {
+                void runExtractColors(url, true);
+              }}
+            />
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
+            <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 block">
+              卡片文案
+            </label>
+            <div>
+              <span className="block text-[10px] text-zinc-500 dark:text-white/45 mb-1">主标题 / 标题栏</span>
+              <textarea
+                rows={2}
+                value={element.artCardTitle ?? currentPreset.artCardTitle}
+                onChange={(e) => onChange({ artCardTitle: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white/85 text-xs focus:outline-none focus:border-red-500/50 resize-y"
+              />
+            </div>
+
+            {styleId !== 'poster' && (
+              <div className="space-y-1.5">
+                <span className="block text-[10px] text-zinc-500 dark:text-white/45">正文 / 诗句 / 配文（支持 Markdown）</span>
+                <div className="flex items-center gap-1 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => wrapBodySelection('**', '**', '加粗')}
+                    className="px-2 py-0.5 rounded-md text-[10px] font-black bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-white/80 dark:hover:bg-white/[0.12]"
+                  >
+                    B
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => wrapBodySelection('==', '==', '高亮')}
+                    className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-400/20 dark:text-amber-300 dark:border-amber-400/30"
+                  >
+                    高亮
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => wrapBodySelection('::', '::', '强调')}
+                    className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-400/30"
+                  >
+                    强调色
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => wrapBodySelection('==', '=={#fde047}', '黄底')}
+                    className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#fde047] text-[#111827]"
+                  >
+                    黄底
+                  </button>
+                  {['#ef4444', '#3b82f6', '#10b981', '#f59e0b'].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => wrapBodySelection('[', `]{${c}}`, '彩色字')}
+                      className="w-4 h-4 rounded-full border border-black/15 dark:border-white/25 hover:scale-110 transition-transform"
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+                <textarea
+                  ref={bodyAreaRef}
+                  rows={3}
+                  value={element.artCardBody ?? currentPreset.artCardBody}
+                  onChange={(e) => onChange({ artCardBody: e.target.value })}
+                  placeholder="支持 **粗体** / ==高亮== / ::强调:: / [文字]{#ef4444} / $公式$"
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white/85 text-xs font-mono focus:outline-none focus:border-red-500/50 resize-y"
+                />
+              </div>
+            )}
+
+            {(styleId === 'poster' || styleId === 'magazine') && (
+              <div>
+                <span className="block text-[10px] text-zinc-500 dark:text-white/45 mb-1">胶囊标签（英文/中文逗号分隔）</span>
+                <input
+                  type="text"
+                  value={isEditingTags ? tagsRaw : tagsText}
+                  onFocus={() => {
+                    setTagsRaw(tagsText);
+                    setIsEditingTags(true);
+                  }}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setTagsRaw(raw);
+                    onChange({
+                      artCardTags: raw
+                        .split(/[,，、]/)
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    });
+                  }}
+                  onBlur={() => {
+                    setIsEditingTags(false);
+                  }}
+                  placeholder="例如：标签1, 标签2, 标签3"
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white/85 text-xs focus:outline-none focus:border-red-500/50"
+                />
+              </div>
+            )}
+
+            <div>
+              <span className="block text-[10px] text-zinc-500 dark:text-white/45 mb-1">辅助注脚 / 署名</span>
+              <input
+                type="text"
+                value={element.artCardMeta ?? currentPreset.artCardMeta}
+                onChange={(e) => onChange({ artCardMeta: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white/85 text-xs focus:outline-none focus:border-red-500/50"
+              />
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* 2. 六大收藏卡版式预设（主编辑器中收纳，子应用中默认展开） */}
+      <CollapsibleSection
+        title="排版版式 · Layout"
+        hint={currentPreset.name}
+        defaultOpen={hidePrimaryContent}
+      >
+        <div className="grid grid-cols-2 gap-1.5 pt-1">
           {ART_CARD_PRESETS.map((p) => {
             const active = styleId === p.id;
             return (
@@ -161,150 +309,9 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
             );
           })}
         </div>
-      </div>
+      </CollapsibleSection>
 
-      {/* 2. 主图选择器（复用项目 ImagePickerField：缩略图预览 / 拖放替换 / URL 输入） */}
-      <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-        <div className="flex items-center justify-between gap-2">
-          <label className="text-[10px] font-black text-white/40 uppercase tracking-widest">
-            卡片主图
-          </label>
-          <div className="flex items-center gap-1">
-            {(['1:1', '4:5', '3:4', '4:3'] as const).map((asp) => (
-              <button
-                key={asp}
-                type="button"
-                onClick={() => onChange({ artCardImageAspect: asp })}
-                className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold ${
-                  (element.artCardImageAspect || '1:1') === asp
-                    ? 'bg-white/20 text-white'
-                    : 'bg-white/[0.04] text-white/50 hover:text-white'
-                }`}
-              >
-                {asp}
-              </button>
-            ))}
-          </div>
-        </div>
-        <ImagePickerField
-          value={element.imageUrl || ''}
-          placeholder="/screenshot.png 或 https://..."
-          onChange={(url) => onChange({ imageUrl: url })}
-          onFileLoaded={(url) => {
-            void runExtractColors(url, true);
-          }}
-        />
-      </div>
-
-      {/* 3. 文案内容 */}
-      <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-          卡片文案
-        </label>
-        <div>
-          <span className="block text-[10px] text-white/45 mb-1">主标题 / 标题栏</span>
-          <textarea
-            rows={2}
-            value={element.artCardTitle ?? currentPreset.artCardTitle}
-            onChange={(e) => onChange({ artCardTitle: e.target.value })}
-            className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs focus:outline-none focus:border-white/25 resize-y"
-          />
-        </div>
-
-        {styleId !== 'poster' && (
-          <div className="space-y-1.5">
-            <span className="block text-[10px] text-white/45">正文 / 诗句 / 配文（支持 Markdown）</span>
-            <div className="flex items-center gap-1 flex-wrap">
-              <button
-                type="button"
-                onClick={() => wrapBodySelection('**', '**', '加粗')}
-                className="px-2 py-0.5 rounded-md text-[10px] font-black bg-white/[0.06] text-white/80 hover:bg-white/[0.12]"
-              >
-                B
-              </button>
-              <button
-                type="button"
-                onClick={() => wrapBodySelection('==', '==', '高亮')}
-                className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30"
-              >
-                高亮
-              </button>
-              <button
-                type="button"
-                onClick={() => wrapBodySelection('::', '::', '强调')}
-                className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-400/30"
-              >
-                强调色
-              </button>
-              <button
-                type="button"
-                onClick={() => wrapBodySelection('==', '=={#fde047}', '黄底')}
-                className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#fde047] text-[#111827]"
-              >
-                黄底
-              </button>
-              {['#ef4444', '#3b82f6', '#10b981', '#f59e0b'].map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => wrapBodySelection('[', `]{${c}}`, '彩色字')}
-                  className="w-4 h-4 rounded-full border border-white/25 hover:scale-110 transition-transform"
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-            </div>
-            <textarea
-              ref={bodyAreaRef}
-              rows={3}
-              value={element.artCardBody ?? currentPreset.artCardBody}
-              onChange={(e) => onChange({ artCardBody: e.target.value })}
-              placeholder="支持 **粗体** / ==高亮== / ::强调:: / [文字]{#ef4444} / $公式$"
-              className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs font-mono focus:outline-none focus:border-white/25 resize-y"
-            />
-          </div>
-        )}
-
-        {(styleId === 'poster' || styleId === 'magazine') && (
-          <div>
-            <span className="block text-[10px] text-white/45 mb-1">胶囊标签（英文/中文逗号分隔）</span>
-            <input
-              type="text"
-              value={isEditingTags ? tagsRaw : tagsText}
-              onFocus={() => {
-                setTagsRaw(tagsText);
-                setIsEditingTags(true);
-              }}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setTagsRaw(raw);
-                onChange({
-                  artCardTags: raw
-                    .split(/[,，、]/)
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                });
-              }}
-              onBlur={() => {
-                setIsEditingTags(false);
-              }}
-              placeholder="例如：标签1, 标签2, 标签3"
-              className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs focus:outline-none focus:border-white/25"
-            />
-          </div>
-        )}
-
-        <div>
-          <span className="block text-[10px] text-white/45 mb-1">辅助注脚 / 署名</span>
-          <input
-            type="text"
-            value={element.artCardMeta ?? currentPreset.artCardMeta}
-            onChange={(e) => onChange({ artCardMeta: e.target.value })}
-            className="w-full px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/85 text-xs focus:outline-none focus:border-white/25"
-          />
-        </div>
-      </div>
-
-      {/* 4. 图片智能提色 + 卡纸配色 & 尺寸细节 */}
+      {/* 3. 图片智能提色 + 卡纸配色 & 尺寸细节 */}
       <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
         {/* 智能提取图片主色 */}
         <div className="space-y-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">

@@ -9,6 +9,8 @@ import {
   type StandaloneFrameConfig,
 } from '../components/standalone/WidgetStandaloneShell';
 import type { ThemeStyleId } from '../lib/themeStyle';
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const INITIAL_COLLAGE: PlogElement = {
   id: 'standalone-collage',
@@ -54,6 +56,30 @@ export default function CollageSubAppPage() {
     setElement((prev) => ({ ...prev, ...partial }));
   };
 
+  const handleQuickAddImages = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    Promise.all(
+      files.map(
+        (file) =>
+          new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((urls) => {
+      const valid = urls.filter(Boolean);
+      if (valid.length > 0) {
+        setElement((prev) => ({
+          ...prev,
+          collageImages: [...(prev.collageImages || []), ...valid],
+        }));
+      }
+    });
+    e.target.value = '';
+  };
+
   return (
     <WidgetStandaloneShell
       activeApp="collage"
@@ -64,6 +90,33 @@ export default function CollageSubAppPage() {
       onThemeStyleChange={setThemeStyle}
       frame={frame}
       onFrameChange={(p) => setFrame((prev) => ({ ...prev, ...p }))}
+      primaryControls={
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              拼图照片
+            </div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              已添加 {(element.collageImages || []).length} 张照片
+            </div>
+          </div>
+          <label className="cursor-pointer shrink-0">
+            <Button type="button" variant="brand" size="sm" asChild>
+              <span>
+                <Plus className="w-3.5 h-3.5" />
+                添加图片
+              </span>
+            </Button>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleQuickAddImages}
+              className="hidden"
+            />
+          </label>
+        </div>
+      }
       controls={<CollageWidgetControls element={element} onChange={handleUpdate} />}
       renderWidget={(effectiveBg) => (
         <CollageWidgetBlock

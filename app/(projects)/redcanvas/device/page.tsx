@@ -11,6 +11,8 @@ import {
   DEVICE_MODEL_OPTIONS,
   DeviceStandaloneControls,
 } from '../components/studio/DeviceStandaloneControls';
+import { ImagePickerField } from '../components/studio/ImagePickerField';
+import { Label } from '@/components/ui/label';
 import {
   WidgetStandaloneShell,
   type StandaloneFrameConfig,
@@ -149,6 +151,16 @@ export default function DeviceSubAppPage() {
       onThemeStyleChange={setThemeStyle}
       frame={frame}
       onFrameChange={(p) => setFrame((prev) => ({ ...prev, ...p }))}
+      primaryControls={
+        <div className="space-y-2">
+          <Label>屏幕截图</Label>
+          <ImagePickerField
+            value={element.imageUrl || ''}
+            placeholder="上传或粘贴截图 URL"
+            onChange={(url) => handleUpdate({ imageUrl: url })}
+          />
+        </div>
+      }
       controls={
         <DeviceStandaloneControls
           element={element}
