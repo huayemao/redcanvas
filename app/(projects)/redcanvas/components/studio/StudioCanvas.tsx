@@ -161,7 +161,7 @@ export const StudioCanvas = forwardRef<HTMLDivElement, StudioCanvasProps>(({ onE
   return (
     <div ref={measureRef} className="w-full flex justify-center select-none">
       <div
-        className="relative overflow-hidden preview-shadow"
+        className="relative overflow-hidden border border-black/10 dark:border-white/10"
         style={{
           width: `${scaledWidth}px`,
           height: `${scaledHeight}px`,

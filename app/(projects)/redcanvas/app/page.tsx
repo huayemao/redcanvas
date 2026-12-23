@@ -332,17 +332,7 @@ const AppPage: React.FC = () => {
                 onClick={clearSelectionOnBlankClick}
               >
                 <div className="relative w-full">
-                  {/* Outer frame - premium dark */}
-                  <div className="overflow-hidden border border-white/[0.08] bg-white/[0.02] p-3 shadow-2xl shadow-black/50">
-                    <div className="overflow-hidden border border-white/[0.05]">
-                      <StudioCanvas ref={previewRef} onEditElement={() => setMobilePropDrawerOpen(true)} />
-                    </div>
-                  </div>
-                  {/* Corner accents */}
-                  <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-red-500/60 rounded-tl-lg pointer-events-none" />
-                  <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-red-500/60 rounded-tr-lg pointer-events-none" />
-                  <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-red-500/60 rounded-bl-lg pointer-events-none" />
-                  <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-red-500/60 rounded-br-lg pointer-events-none" />
+                  <StudioCanvas ref={previewRef} onEditElement={() => setMobilePropDrawerOpen(true)} />
                 </div>
 
                 {/* Ratio selector below canvas */}
