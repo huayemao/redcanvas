@@ -22,6 +22,22 @@ const CARD_PALETTE_TONES: Array<{ id: string; label: string }> = [
   { id: 'raw', label: '图片原色' },
 ];
 
+/** 独立卡纸色板（与排版版式完全解耦，可任意组合） */
+const CARD_COLOR_THEMES: Array<{
+  id: string;
+  name: string;
+  bgColor: string;
+  color: string;
+  accentColor: string;
+}> = [
+  { id: 'paper-white', name: '象牙白纸', bgColor: '#f5f4f0', color: '#2c2925', accentColor: '#78716c' },
+  { id: 'charcoal', name: '炭黑复古', bgColor: '#262523', color: '#ece8df', accentColor: '#d6d0c4' },
+  { id: 'sage', name: '莫兰迪绿', bgColor: '#4a5a54', color: '#f1f3ef', accentColor: '#e2e8e4' },
+  { id: 'indigo', name: '藏青靛蓝', bgColor: '#243150', color: '#eae6dc', accentColor: '#9fb0d4' },
+  { id: 'terracotta', name: '暖橘色块', bgColor: '#f58b60', color: '#1b1411', accentColor: '#1b1411' },
+  { id: 'bronze', name: '暗金棕底', bgColor: '#4c3214', color: '#f3dfb8', accentColor: '#e5a82e' },
+];
+
 export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
   element,
   onChange,
@@ -95,23 +111,9 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
     };
   }, [element.imageUrl]);
 
+  // 切换排版版式时仅改变版式结构，完全保留当前卡纸配色与已填文案（真正组合式）
   const handleSelectStyle = (id: ArtCardStyleId) => {
-    const preset = ART_CARD_PRESETS.find((p) => p.id === id);
-    if (!preset) return;
-    setSelectedCandId(null);
-    onChange({
-      artCardStyle: id,
-      bgColor: preset.bgColor,
-      color: preset.color,
-      accentColor: preset.accentColor,
-      artCardTitle: preset.artCardTitle,
-      artCardBody: preset.artCardBody,
-      artCardMeta: preset.artCardMeta,
-      artCardTags: preset.artCardTags,
-      artCardFooterLeft: preset.artCardFooterLeft,
-      artCardFooterCenter: preset.artCardFooterCenter,
-      artCardFooterRight: preset.artCardFooterRight,
-    });
+    onChange({ artCardStyle: id });
   };
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -134,10 +136,10 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. 六大收藏卡版式预设 */}
+      {/* 1. 六大收藏卡版式预设（仅切换排版结构，不覆盖当前配色） */}
       <div className="space-y-2">
         <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-          卡片版式 · Card Archetype
+          排版版式 · Layout（独立组合）
         </label>
         <div className="grid grid-cols-2 gap-1.5">
           {ART_CARD_PRESETS.map((p) => {
@@ -153,12 +155,9 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
                     : 'border-white/[0.08] bg-white/[0.03] text-white/65 hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
-                <span
-                  className="w-6 h-8 rounded-md shrink-0 border border-white/15 flex flex-col justify-between p-1"
-                  style={{ backgroundColor: p.bgColor }}
-                >
-                  <span className="w-full h-3.5 rounded-[2px] bg-white/30" />
-                  <span className="w-3/4 h-1 rounded-full" style={{ backgroundColor: p.color }} />
+                <span className="w-6 h-8 rounded-md shrink-0 border border-white/20 bg-white/[0.06] flex flex-col justify-between p-1">
+                  <span className="w-full h-3.5 rounded-[2px] bg-current opacity-25" />
+                  <span className="w-3/4 h-1 rounded-full bg-current opacity-55" />
                 </span>
                 <div className="min-w-0">
                   <div className="text-[11px] font-black truncate">{p.name}</div>
@@ -387,6 +386,44 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
           )}
         </div>
 
+        {/* 独立精选卡纸色板（与版式解耦，任意搭配） */}
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
+            精选卡纸色板（独立组合）
+          </span>
+          <div className="grid grid-cols-3 gap-1.5">
+            {CARD_COLOR_THEMES.map((theme) => {
+              const active =
+                (element.bgColor || '').toLowerCase() === theme.bgColor.toLowerCase();
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCandId(null);
+                    onChange({
+                      bgColor: theme.bgColor,
+                      color: theme.color,
+                      accentColor: theme.accentColor,
+                    });
+                  }}
+                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] font-bold transition-all ${
+                    active
+                      ? 'border-red-500 bg-red-500/15 text-white'
+                      : 'border-white/[0.08] bg-white/[0.03] text-white/65 hover:text-white'
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
+                    style={{ backgroundColor: theme.bgColor }}
+                  />
+                  <span className="truncate">{theme.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid grid-cols-3 gap-2">
           {[
             { label: '卡纸底色', key: 'bgColor' as const, fallback: currentPreset.bgColor },
@@ -406,6 +443,44 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
               />
             </div>
           ))}
+        </div>
+
+        {/* 独立精选卡纸色板（与版式解耦，任意搭配） */}
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
+            精选卡纸色板（独立组合）
+          </span>
+          <div className="grid grid-cols-3 gap-1.5">
+            {CARD_COLOR_THEMES.map((theme) => {
+              const active =
+                (element.bgColor || '').toLowerCase() === theme.bgColor.toLowerCase();
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCandId(null);
+                    onChange({
+                      bgColor: theme.bgColor,
+                      color: theme.color,
+                      accentColor: theme.accentColor,
+                    });
+                  }}
+                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] font-bold transition-all ${
+                    active
+                      ? 'border-red-500 bg-red-500/15 text-white'
+                      : 'border-white/[0.08] bg-white/[0.03] text-white/65 hover:text-white'
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
+                    style={{ backgroundColor: theme.bgColor }}
+                  />
+                  <span className="truncate">{theme.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
