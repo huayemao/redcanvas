@@ -9,6 +9,7 @@ import {
   type PaletteCandidate,
 } from '../../lib/colorExtractor';
 import { ImagePickerField } from './ImagePickerField';
+import { CollapsibleSection } from '@/components/ui/collapsible';
 import { Sparkles, Loader2 } from 'lucide-react';
 
 interface ArtCardWidgetControlsProps {
@@ -485,6 +486,7 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
           </div>
         </div>
 
+        <CollapsibleSection title="圆角、内边距与纸张微颗粒" hint="外观细节">
         <div className="grid grid-cols-3 gap-2">
           <div>
             <div className="flex justify-between text-[10px] text-white/50 mb-1">
@@ -592,6 +594,7 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
               />
             )}
         </div>
+        </CollapsibleSection>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import React, { useRef } from 'react';
 import { CollageLayoutId, PlogElement } from '../../types';
 import { COLLAGE_LAYOUTS, resolveCollageLayout } from '../plog/CollageWidgetBlock';
 import { Upload, Trash2, ArrowUp, ArrowDown, Plus } from 'lucide-react';
+import { CollapsibleSection } from '@/components/ui/collapsible';
 
 interface CollageWidgetControlsProps {
   element: PlogElement;
@@ -149,7 +150,8 @@ export const CollageWidgetControls: React.FC<CollageWidgetControlsProps> = ({
         )}
       </div>
 
-      {/* 2. 比例与画面填充 */}
+      {/* 2 & 3. 比例、圆角与底框（次要参数折叠收纳） */}
+      <CollapsibleSection title="比例、圆角与底框颜色" hint="高级设置">
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="block text-[10px] font-black text-white/40 uppercase tracking-widest mb-1.5">
@@ -297,6 +299,7 @@ export const CollageWidgetControls: React.FC<CollageWidgetControlsProps> = ({
           </div>
         </div>
       </div>
+      </CollapsibleSection>
 
       {/* 4. 拼图照片管理 */}
       <div className="space-y-2 pt-2 border-t border-white/[0.06]">

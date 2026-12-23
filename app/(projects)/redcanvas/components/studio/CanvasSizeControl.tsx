@@ -4,12 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { useStudioStore } from '../../store/useStudioStore';
 import { ExportSize } from '../../types';
 import { CUSTOM_SIZE_PRESETS } from '../../lib/canvasSize';
-import { Ratio, ArrowLeftRight, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface CanvasSizeControlProps {
-  /** 是否仅渲染自定义尺寸编辑面板（用于画布下方已渲染比例图标按钮时的补充展开区） */
   customOnly?: boolean;
-  /** 紧凑模式 */
   compact?: boolean;
 }
 
@@ -51,14 +51,16 @@ export const CanvasSizeControl: React.FC<CanvasSizeControlProps> = ({
 
   const commitWidth = (valStr: string) => {
     const n = Number(valStr);
-    const clamped = Number.isFinite(n) && n >= 1 ? Math.min(10000, Math.round(n)) : (customWidth || 1080);
+    const clamped =
+      Number.isFinite(n) && n >= 1 ? Math.min(10000, Math.round(n)) : customWidth || 1080;
     setRawW(String(clamped));
     setCustomSize(clamped, customHeight || 1440);
   };
 
   const commitHeight = (valStr: string) => {
     const n = Number(valStr);
-    const clamped = Number.isFinite(n) && n >= 1 ? Math.min(10000, Math.round(n)) : (customHeight || 1440);
+    const clamped =
+      Number.isFinite(n) && n >= 1 ? Math.min(10000, Math.round(n)) : customHeight || 1440;
     setRawH(String(clamped));
     setCustomSize(customWidth || 1080, clamped);
   };
@@ -70,7 +72,6 @@ export const CanvasSizeControl: React.FC<CanvasSizeControlProps> = ({
     setCustomSize(nextW, nextH);
   };
 
-  // 一键跟随主图真实宽高比
   const handleMatchMainImage = () => {
     const imgEl = floatingElements.find((e) => e.type === 'image' && e.imageUrl);
     const ratio = imgEl?.aspectRatio;
@@ -99,68 +100,60 @@ export const CanvasSizeControl: React.FC<CanvasSizeControlProps> = ({
   return (
     <div className={compact ? 'space-y-2.5' : 'space-y-3'}>
       {!customOnly && (
-        <>
-          <label className="text-[10px] font-black text-white/40 uppercase tracking-widest flex items-center justify-between">
-            <span>画布尺寸 & 比例 · Canvas Size</span>
-            <Ratio className="w-3.5 h-3.5 text-white/30" />
-          </label>
-
-          <div className="grid grid-cols-3 gap-1.5">
-            {RATIO_OPTIONS.map((r) => {
-              const active = aspectRatio === r.size;
-              return (
-                <button
-                  key={r.size}
-                  type="button"
-                  onClick={() => setAspectRatio(r.size)}
-                  className={`py-2 rounded-xl font-black text-xs transition-all ${
-                    active
-                      ? 'bg-red-500 text-white shadow-md'
-                      : 'bg-white/[0.03] text-white/55 hover:bg-white/[0.07] hover:text-white border border-white/[0.05]'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
+        <div className="grid grid-cols-3 gap-1.5">
+          {RATIO_OPTIONS.map((r) => {
+            const active = aspectRatio === r.size;
+            return (
+              <Button
+                key={r.size}
+                type="button"
+                variant={active ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setAspectRatio(r.size)}
+              >
+                {r.label}
+              </Button>
+            );
+          })}
+        </div>
       )}
 
       {(customOnly || aspectRatio === 'custom') && (
-        <div className="bg-white/[0.03] p-3 rounded-2xl border border-white/[0.08] space-y-2.5">
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-black text-white/50 uppercase tracking-wider">
-              自定义宽高 (比例或像素)
+            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              自定义宽高
             </span>
-            <div className="flex items-center gap-1.5">
-              <button
+            <div className="flex items-center gap-1">
+              <Button
                 type="button"
+                variant="secondary"
+                size="xs"
                 onClick={handleMatchMainImage}
-                className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-white/70 hover:text-white border border-white/[0.08] text-[10px] font-bold transition-all flex items-center gap-1"
                 title="按当前画布主图比例自动设置画布尺寸"
               >
-                <Sparkles className="w-2.5 h-2.5 text-red-400" />
-                <span>跟随主图比例</span>
-              </button>
-              <button
+                <Sparkles className="w-3 h-3 text-red-500" />
+                <span>跟随主图</span>
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
+                size="xs"
                 onClick={handleSwap}
-                className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-white/70 hover:text-white border border-white/[0.08] text-[10px] font-bold transition-all flex items-center gap-1"
-                title="互换宽高（横竖屏切换）"
+                title="互换宽高"
               >
-                <ArrowLeftRight className="w-2.5 h-2.5" />
+                <ArrowLeftRight className="w-3 h-3" />
                 <span>互换</span>
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <div className="flex-1 relative">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-white/30 pointer-events-none">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-zinc-400 pointer-events-none">
                 宽
               </span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={10000}
@@ -179,22 +172,20 @@ export const CanvasSizeControl: React.FC<CanvasSizeControlProps> = ({
                   commitWidth(e.target.value);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    (e.target as HTMLInputElement).blur();
-                  }
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
                 placeholder="1080"
-                className="w-full pl-7 pr-2 py-1.5 bg-white/[0.04] rounded-xl text-xs font-mono font-bold text-center text-white border border-white/[0.08] focus:outline-none focus:border-red-500/60"
+                className="pl-7 pr-2 font-mono font-semibold text-center"
               />
             </div>
 
-            <span className="text-white/30 font-black text-xs">×</span>
+            <span className="text-zinc-400 font-semibold text-xs">×</span>
 
             <div className="flex-1 relative">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-white/30 pointer-events-none">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-zinc-400 pointer-events-none">
                 高
               </span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={10000}
@@ -213,17 +204,14 @@ export const CanvasSizeControl: React.FC<CanvasSizeControlProps> = ({
                   commitHeight(e.target.value);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    (e.target as HTMLInputElement).blur();
-                  }
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
                 placeholder="1440"
-                className="w-full pl-7 pr-2 py-1.5 bg-white/[0.04] rounded-xl text-xs font-mono font-bold text-center text-white border border-white/[0.08] focus:outline-none focus:border-red-500/60"
+                className="pl-7 pr-2 font-mono font-semibold text-center"
               />
             </div>
           </div>
 
-          {/* 常用自定义尺寸快捷预设 */}
           <div className="flex flex-wrap gap-1.5 pt-0.5">
             {CUSTOM_SIZE_PRESETS.map((p) => {
               const isMatched =
@@ -237,10 +225,10 @@ export const CanvasSizeControl: React.FC<CanvasSizeControlProps> = ({
                     setCustomSize(p.width, p.height);
                   }}
                   title={p.subLabel}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all border ${
+                  className={`px-2 py-1 rounded-md text-[10px] font-medium transition-colors border cursor-pointer ${
                     isMatched
-                      ? 'bg-red-500/20 border-red-500/50 text-red-300'
-                      : 'bg-white/[0.03] border-white/[0.06] text-white/50 hover:text-white hover:bg-white/[0.07]'
+                      ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100'
+                      : 'bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100 dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
                   }`}
                 >
                   {p.label}
@@ -253,4 +241,3 @@ export const CanvasSizeControl: React.FC<CanvasSizeControlProps> = ({
     </div>
   );
 };
-

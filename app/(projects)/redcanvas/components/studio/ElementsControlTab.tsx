@@ -46,6 +46,7 @@ import { BackgroundStyleFields } from './BackgroundStyleFields';
 import { CollageWidgetControls } from './CollageWidgetControls';
 import { ArtCardWidgetControls } from './ArtCardWidgetControls';
 import { DeviceStandaloneControls } from './DeviceStandaloneControls';
+import { CollapsibleSection } from '@/components/ui/collapsible';
 
 type ShadowOption = { value: 0 | 1 | 2 | 3 | 4; label: string };
 const SHADOW_OPTIONS: ShadowOption[] = [
@@ -484,12 +485,12 @@ export const ElementPropertyPanel: React.FC = () => {
             <Palette className="w-3.5 h-3.5" />
             <span>背景层已锁定整画布铺满 · 下方可调整画布尺寸、背景风格与配色</span>
           </div>
-          <Section title="画布尺寸 & 比例">
+          <CollapsibleSection title="画布尺寸 & 比例" hint="自定义宽高">
             <CanvasSizeControl compact />
-          </Section>
+          </CollapsibleSection>
         </>
       ) : (
-        <Section title="位置 & 尺寸">
+        <CollapsibleSection title="位置 & 尺寸" hint="X / Y / 缩放 / 旋转">
           <div className="grid grid-cols-2 gap-2">
             <NumberField
               label="X %"
@@ -684,7 +685,7 @@ export const ElementPropertyPanel: React.FC = () => {
               onChange={(v) => update({ rotation: v ?? 0 })}
               onCommit={(v) => commitWithSafePosition({ rotation: v ?? 0 })} />
           </div>
-        </Section>
+        </CollapsibleSection>
       )}
 
       {/* ===== 背景元素专属：风格 / 颜色 / 渐变 / 模糊图 / 胶片颗粒材质 ===== */}
@@ -704,14 +705,14 @@ export const ElementPropertyPanel: React.FC = () => {
             />
           </Section>
 
-          {/* ===== 胶片颗粒 · 材质噪点遮罩 ===== */}
-          <Section title="胶片颗粒 · 材质遮罩">
+          {/* ===== 胶片颗粒 · 材质噪点遮罩（收纳） ===== */}
+          <CollapsibleSection title="胶片颗粒 · 材质遮罩" hint="纹理 / 透明度">
             <TextureControlSection
               value={selected}
               onChange={update}
               showTargetScope
             />
-          </Section>
+          </CollapsibleSection>
         </>
       )}
 
@@ -879,13 +880,13 @@ export const ElementPropertyPanel: React.FC = () => {
             )}
           </Section>
 
-          {/* ===== 图片专属：胶片颗粒 · 材质遮罩 ===== */}
-          <Section title="胶片颗粒 · 材质遮罩">
+          {/* ===== 图片专属：胶片颗粒 · 材质遮罩（收纳） ===== */}
+          <CollapsibleSection title="胶片颗粒 · 材质遮罩" hint="可选">
             <TextureControlSection
               value={selected}
               onChange={update}
             />
-          </Section>
+          </CollapsibleSection>
         </>
       )}
 
@@ -1060,7 +1061,7 @@ export const ElementPropertyPanel: React.FC = () => {
               />
             </div>
           </Section>
-          <Section title="Markdown 插图 / SVG 染色">
+          <CollapsibleSection title="Markdown 插图 / SVG 染色" hint="高级">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-white/85">插图矢量前景色</span>
@@ -1203,7 +1204,7 @@ export const ElementPropertyPanel: React.FC = () => {
                 正文可通过 <code className="text-white/60 bg-white/10 px-1 py-0.5 rounded">![说明](/路径.svg)</code> 插入任意矢量图，系统将自动应用上述调色配置。
               </p>
             </div>
-          </Section>
+          </CollapsibleSection>
         </>
       )}
 
@@ -1624,15 +1625,21 @@ function formatRatio(ratio: number): string {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3 space-y-2">
-      <div className="text-[10px] font-black text-white/40 tracking-widest uppercase">{title}</div>
+    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-3.5 space-y-2.5 shadow-2xs">
+      <div className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 tracking-wide">
+        {title}
+      </div>
       {children}
     </div>
   );
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <label className="block text-[10px] font-bold text-white/50 mb-1 tracking-wide">{children}</label>;
+  return (
+    <label className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+      {children}
+    </label>
+  );
 }
 
 function TextField({ label, value, onChange, placeholder }:

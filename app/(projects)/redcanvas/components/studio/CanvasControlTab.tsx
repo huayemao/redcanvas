@@ -6,6 +6,8 @@ import { Sparkles, Palette, ChevronRight, Layers } from 'lucide-react';
 import { TextureControlSection, TextureConfig } from './TextureControlSection';
 import { CanvasSizeControl } from './CanvasSizeControl';
 import { THEME_STYLES } from '../../lib/themeStyle';
+import { CollapsibleSection } from '@/components/ui/collapsible';
+import { Button } from '@/components/ui/button';
 
 export const CanvasControlTab: React.FC = () => {
   const {
@@ -158,10 +160,10 @@ export const CanvasControlTab: React.FC = () => {
         </div>
       </div>
 
-      {/* 画布尺寸与比例（含自定义宽高） */}
-      <div className="bg-white/[0.03] p-4 rounded-2xl border border-white/[0.06]">
+      {/* 画布尺寸与比例（次要设置收纳，避免界面拥挤） */}
+      <CollapsibleSection title="画布尺寸与比例" hint="自定义宽高">
         <CanvasSizeControl />
-      </div>
+      </CollapsibleSection>
 
       {/* 画布背景底层风格快捷切换 & 深入配置入口 */}
       <div className="bg-white/[0.03] p-4 rounded-2xl border border-white/[0.06] space-y-3">
@@ -312,8 +314,8 @@ export const CanvasControlTab: React.FC = () => {
         </div>
       )}
 
-      {/* 胶片颗粒与质感遮罩快捷设置 */}
-      <div className="pt-2 border-t border-white/[0.06]">
+      {/* 胶片颗粒与质感遮罩（次要效果收纳） */}
+      <CollapsibleSection title="胶片颗粒与材质遮罩" hint="默认关闭">
         <TextureControlSection
           value={{
             textureUrl: currentTexture,
@@ -325,7 +327,7 @@ export const CanvasControlTab: React.FC = () => {
           onChange={handleTextureChange}
           showTargetScope
         />
-      </div>
+      </CollapsibleSection>
     </div>
   );
 };

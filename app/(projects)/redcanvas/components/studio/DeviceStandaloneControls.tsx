@@ -7,6 +7,7 @@ import {
   DEVICE_SAMPLE_SCREENSHOTS,
 } from '../plog/DeviceWidgetBlock';
 import { BackgroundStyleFields } from './BackgroundStyleFields';
+import { CollapsibleSection } from '@/components/ui/collapsible';
 import { Upload } from 'lucide-react';
 
 export const DEVICE_MODEL_OPTIONS: Array<{
@@ -326,8 +327,9 @@ export const DeviceStandaloneControls: React.FC<DeviceStandaloneControlsProps> =
         )}
       </div>
 
-      {/* 5. 硬件细节开关 */}
-      <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-white/[0.06]">
+      {/* 5. 硬件细节开关（收纳为折叠区块） */}
+      <CollapsibleSection title="硬件细节开关" hint="灵动岛 / 状态栏 / 反光">
+      <div className="grid grid-cols-2 gap-1.5">
         {supportsNotch && (
           <button
             type="button"
@@ -383,6 +385,7 @@ export const DeviceStandaloneControls: React.FC<DeviceStandaloneControlsProps> =
           <span>{element.deviceShowGlare ? '开' : '关'}</span>
         </button>
       </div>
+      </CollapsibleSection>
     </div>
   );
 };
