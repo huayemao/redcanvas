@@ -133,6 +133,47 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* 0. 卡片宽高比例（置顶） */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+            卡片宽高比例
+          </span>
+          <span className="text-[10px] font-mono text-zinc-500 dark:text-white/45">
+            {(element.artCardAspect || 'auto') === 'auto' ? '自适应' : element.artCardAspect}
+          </span>
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {(
+            [
+              { id: 'auto', label: '自动' },
+              { id: '3:4', label: '3:4' },
+              { id: '4:5', label: '4:5' },
+              { id: '1:1', label: '1:1' },
+              { id: '9:16', label: '9:16' },
+              { id: '4:3', label: '4:3' },
+              { id: '3:2', label: '3:2' },
+            ] as const
+          ).map((opt) => {
+            const active = (element.artCardAspect || 'auto') === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onChange({ artCardAspect: opt.id })}
+                className={`py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all ${
+                  active
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900 dark:bg-white/[0.04] dark:text-white/50 dark:hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* 1. 核心必填字段置顶（主图 + 文案），子应用将其放到右侧/预览下方时自动隐藏避免重复 */}
       {!hidePrimaryContent && (
         <>
@@ -311,134 +352,93 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
         </div>
       </CollapsibleSection>
 
-      {/* 2.5 卡片宽高比例与文字大小 */}
-      <div className="space-y-3 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-              卡片宽高比例
+      {/* 2.5 文字大小 */}
+      <div className="space-y-1.5 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+            文字大小
+          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-zinc-500 dark:text-white/50">
+              {Math.round((element.artCardTextScale ?? 1) * 100)}%
             </span>
-            <span className="text-[10px] font-mono text-zinc-500 dark:text-white/45">
-              {(element.artCardAspect || 'auto') === 'auto' ? '自适应' : element.artCardAspect}
-            </span>
-          </div>
-          <div className="grid grid-cols-7 gap-1">
-            {(
-              [
-                { id: 'auto', label: '自动' },
-                { id: '3:4', label: '3:4' },
-                { id: '4:5', label: '4:5' },
-                { id: '1:1', label: '1:1' },
-                { id: '9:16', label: '9:16' },
-                { id: '4:3', label: '4:3' },
-                { id: '3:2', label: '3:2' },
-              ] as const
-            ).map((opt) => {
-              const active = (element.artCardAspect || 'auto') === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onChange({ artCardAspect: opt.id })}
-                  className={`py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all ${
-                    active
-                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                      : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900 dark:bg-white/[0.04] dark:text-white/50 dark:hover:text-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+            {(element.artCardTextScale ?? 1) !== 1 && (
+              <button
+                type="button"
+                onClick={() => onChange({ artCardTextScale: 1 })}
+                className="text-[10px] text-red-500 hover:underline"
+              >
+                重置
+              </button>
+            )}
           </div>
         </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-              文字大小
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono text-zinc-500 dark:text-white/50">
-                {Math.round((element.artCardTextScale ?? 1) * 100)}%
-              </span>
-              {(element.artCardTextScale ?? 1) !== 1 && (
-                <button
-                  type="button"
-                  onClick={() => onChange({ artCardTextScale: 1 })}
-                  className="text-[10px] text-red-500 hover:underline"
-                >
-                  重置
-                </button>
-              )}
-            </div>
-          </div>
-          <input
-            type="range"
-            min={0.7}
-            max={1.8}
-            step={0.05}
-            value={element.artCardTextScale ?? 1}
-            onChange={(e) => onChange({ artCardTextScale: Number(e.target.value) })}
-            className="w-full accent-red-500"
-          />
-        </div>
+        <input
+          type="range"
+          min={0.7}
+          max={1.8}
+          step={0.05}
+          value={element.artCardTextScale ?? 1}
+          onChange={(e) => onChange({ artCardTextScale: Number(e.target.value) })}
+          className="w-full accent-red-500"
+        />
       </div>
 
-      {/* 3. 图片智能提色 + 卡纸配色 & 尺寸细节 */}
-      <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
-        {/* 智能提取图片主色 */}
-        <div className="space-y-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-black text-white/60 uppercase tracking-widest flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-red-400" />
-              <span>根据图片提色</span>
-            </span>
-            <button
-              type="button"
-              disabled={isExtracting}
-              onClick={() => void runExtractColors(element.imageUrl || '/screenshot.png', true)}
-              className="px-2.5 py-1 rounded-lg bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-[10px] font-black inline-flex items-center gap-1 transition-colors"
-            >
-              {isExtracting ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : (
-                <Sparkles className="w-3 h-3" />
-              )}
-              <span>一键提色</span>
-            </button>
-          </div>
+      {/* 3. 极简卡纸配色（预设圆点 + 智能提色圆点，高级项收纳） */}
+      <div className="space-y-2.5 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+            卡纸配色
+          </span>
+          <button
+            type="button"
+            disabled={isExtracting}
+            onClick={() => void runExtractColors(element.imageUrl || '/screenshot.png', true)}
+            className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white disabled:opacity-50 text-white dark:text-zinc-900 text-[10px] font-bold inline-flex items-center gap-1 transition-colors"
+          >
+            {isExtracting ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <Sparkles className="w-3 h-3 text-red-400 dark:text-red-500" />
+            )}
+            <span>一键提色</span>
+          </button>
+        </div>
 
-          {/* 提色风格倾向 */}
-          <div className="grid grid-cols-4 gap-1">
-            {CARD_PALETTE_TONES.map((tone) => {
-              const active = paletteTone === tone.id;
-              return (
-                <button
-                  key={tone.id}
-                  type="button"
-                  onClick={() => {
-                    setPaletteTone(tone.id);
-                    const cur =
-                      candidates.find((c) => c.candidateId === selectedCandId) || candidates[0];
-                    if (cur) applyCandidate(cur, tone.id);
-                  }}
-                  className={`py-1 rounded-lg text-[10px] font-bold transition-all ${
-                    active
-                      ? 'bg-white/20 text-white'
-                      : 'bg-white/[0.04] text-white/50 hover:text-white'
-                  }`}
-                >
-                  {tone.label}
-                </button>
-              );
-            })}
-          </div>
+        {/* 一行紧凑圆点色板：预设色板 + 图片提取色 */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {CARD_COLOR_THEMES.map((theme) => {
+            const active =
+              !selectedCandId &&
+              (element.bgColor || '').toLowerCase() === theme.bgColor.toLowerCase();
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                title={theme.name}
+                aria-label={theme.name}
+                onClick={() => {
+                  setSelectedCandId(null);
+                  onChange({
+                    bgColor: theme.bgColor,
+                    color: theme.color,
+                    accentColor: theme.accentColor,
+                  });
+                }}
+                className={`w-7 h-7 rounded-full border transition-all shrink-0 ${
+                  active
+                    ? 'border-red-500 ring-2 ring-red-500/30 scale-110'
+                    : 'border-black/15 dark:border-white/25 hover:scale-105'
+                }`}
+                style={{ backgroundColor: theme.bgColor }}
+              />
+            );
+          })}
 
-          {/* 图片提取候选色块 */}
           {candidates.length > 0 && (
-            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-              {candidates.map((cand) => {
+            <>
+              <span className="w-px h-4 bg-zinc-200 dark:bg-white/15 mx-0.5" />
+              {candidates.slice(0, 5).map((cand) => {
                 const previewPalette = buildPaletteStyled(
                   cand.dominant,
                   cand.secondary,
@@ -450,122 +450,74 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
                   <button
                     key={cand.candidateId}
                     type="button"
-                    onClick={() => applyCandidate(cand, paletteTone)}
                     title={`${cand.candidateName} (${previewPalette.dominant})`}
-                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-bold transition-all ${
+                    aria-label={cand.candidateName}
+                    onClick={() => applyCandidate(cand, paletteTone)}
+                    className={`w-6 h-6 rounded-full border transition-all shrink-0 ${
                       active
-                        ? 'border-red-500 bg-red-500/15 text-white'
-                        : 'border-white/[0.08] bg-white/[0.03] text-white/65 hover:text-white hover:border-white/20'
+                        ? 'border-red-500 ring-2 ring-red-500/30 scale-110'
+                        : 'border-black/15 dark:border-white/25 hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: previewPalette.dominant }}
+                  />
+                );
+              })}
+            </>
+          )}
+        </div>
+
+        {/* 次要调色项默认收纳 */}
+        <CollapsibleSection title="自定义配色与提色倾向" hint="底色 / 文字 / 点缀">
+          <div className="space-y-2.5 pt-1">
+            <div className="grid grid-cols-4 gap-1">
+              {CARD_PALETTE_TONES.map((tone) => {
+                const active = paletteTone === tone.id;
+                return (
+                  <button
+                    key={tone.id}
+                    type="button"
+                    onClick={() => {
+                      setPaletteTone(tone.id);
+                      const cur =
+                        candidates.find((c) => c.candidateId === selectedCandId) || candidates[0];
+                      if (cur) applyCandidate(cur, tone.id);
+                    }}
+                    className={`py-1 rounded-lg text-[10px] font-bold transition-all ${
+                      active
+                        ? 'bg-zinc-900 text-white dark:bg-white/20 dark:text-white'
+                        : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900 dark:bg-white/[0.04] dark:text-white/50 dark:hover:text-white'
                     }`}
                   >
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0"
-                      style={{ backgroundColor: previewPalette.dominant }}
-                    />
-                    <span>{cand.candidateName}</span>
+                    {tone.label}
                   </button>
                 );
               })}
             </div>
-          )}
-        </div>
 
-        {/* 独立精选卡纸色板（与版式解耦，任意搭配） */}
-        <div className="space-y-1.5">
-          <span className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-            精选卡纸色板（独立组合）
-          </span>
-          <div className="grid grid-cols-3 gap-1.5">
-            {CARD_COLOR_THEMES.map((theme) => {
-              const active =
-                (element.bgColor || '').toLowerCase() === theme.bgColor.toLowerCase();
-              return (
-                <button
-                  key={theme.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedCandId(null);
-                    onChange({
-                      bgColor: theme.bgColor,
-                      color: theme.color,
-                      accentColor: theme.accentColor,
-                    });
-                  }}
-                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] font-bold transition-all ${
-                    active
-                      ? 'border-red-500 bg-red-500/15 text-white'
-                      : 'border-white/[0.08] bg-white/[0.03] text-white/65 hover:text-white'
-                  }`}
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: '卡纸底色', key: 'bgColor' as const, fallback: currentPreset.bgColor },
+                { label: '文字色', key: 'color' as const, fallback: currentPreset.color },
+                { label: '点缀色', key: 'accentColor' as const, fallback: currentPreset.accentColor },
+              ].map((item) => (
+                <div
+                  key={item.key}
+                  className="bg-zinc-50 dark:bg-white/[0.03] p-2 rounded-xl border border-zinc-200 dark:border-white/[0.06] flex flex-col items-center gap-1"
                 >
-                  <span
-                    className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
-                    style={{ backgroundColor: theme.bgColor }}
+                  <span className="text-[10px] text-zinc-500 dark:text-white/50 font-bold">
+                    {item.label}
+                  </span>
+                  <input
+                    type="color"
+                    value={element[item.key] || item.fallback}
+                    onChange={(e) => onChange({ [item.key]: e.target.value })}
+                    className="w-8 h-6 rounded cursor-pointer border-0 bg-transparent"
                   />
-                  <span className="truncate">{theme.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { label: '卡纸底色', key: 'bgColor' as const, fallback: currentPreset.bgColor },
-            { label: '文字色', key: 'color' as const, fallback: currentPreset.color },
-            { label: '点缀色', key: 'accentColor' as const, fallback: currentPreset.accentColor },
-          ].map((item) => (
-            <div
-              key={item.key}
-              className="bg-white/[0.03] p-2 rounded-xl border border-white/[0.06] flex flex-col items-center gap-1"
-            >
-              <span className="text-[10px] text-white/50 font-bold">{item.label}</span>
-              <input
-                type="color"
-                value={element[item.key] || item.fallback}
-                onChange={(e) => onChange({ [item.key]: e.target.value })}
-                className="w-8 h-6 rounded cursor-pointer border-0 bg-transparent"
-              />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-
-        {/* 独立精选卡纸色板（与版式解耦，任意搭配） */}
-        <div className="space-y-1.5">
-          <span className="text-[10px] font-black text-white/40 uppercase tracking-widest block">
-            精选卡纸色板（独立组合）
-          </span>
-          <div className="grid grid-cols-3 gap-1.5">
-            {CARD_COLOR_THEMES.map((theme) => {
-              const active =
-                (element.bgColor || '').toLowerCase() === theme.bgColor.toLowerCase();
-              return (
-                <button
-                  key={theme.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedCandId(null);
-                    onChange({
-                      bgColor: theme.bgColor,
-                      color: theme.color,
-                      accentColor: theme.accentColor,
-                    });
-                  }}
-                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] font-bold transition-all ${
-                    active
-                      ? 'border-red-500 bg-red-500/15 text-white'
-                      : 'border-white/[0.08] bg-white/[0.03] text-white/65 hover:text-white'
-                  }`}
-                >
-                  <span
-                    className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
-                    style={{ backgroundColor: theme.bgColor }}
-                  />
-                  <span className="truncate">{theme.name}</span>
-                </button>
-              );
-            })}
           </div>
-        </div>
+        </CollapsibleSection>
 
         <CollapsibleSection title="圆角、内边距与纸张微颗粒" hint="外观细节">
         <div className="grid grid-cols-3 gap-2">
