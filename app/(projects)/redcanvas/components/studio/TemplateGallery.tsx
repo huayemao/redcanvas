@@ -1797,35 +1797,31 @@ export const TemplateGallery: React.FC = () => {
         </div>
       ) : (
         /* ============================================================
-            模式 2：未选中控件时 → 渲染【精选控件库列表】
+            模式 2：未选中控件时 → 渲染【精选控件库双列网格】
            ============================================================ */
-        <div className="space-y-5">
+        <div className="space-y-3.5">
           {/* Header */}
-          <div>
-            <div className="flex items-center gap-2 text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-1">
-              <span className="w-8 h-px bg-white/20" />
-              <span className="flex items-center gap-1.5">
-                <Component className="w-3.5 h-3.5 text-red-400" />
-                <span>Widgets · 复合控件库</span>
-              </span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[10px] font-black text-zinc-400 dark:text-white/35 uppercase tracking-[0.16em]">
+              <Component className="w-3.5 h-3.5 text-red-500 dark:text-red-400" />
+              <span>控件库 · {filteredWidgets.length}</span>
             </div>
-            <p className="text-[11px] text-white/40 pl-10 leading-relaxed">
-              不可拆分 · 整体拖拽 · 字段组驱动 · 宁缺毋滥
-            </p>
+            <span className="text-[10px] text-zinc-400 dark:text-white/30">点击添加</span>
           </div>
 
           {/* 分类筛选器 */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
             {WIDGET_CATEGORIES.map((cat) => {
               const isActive = selectedCategory === cat.id;
               return (
                 <button
                   key={cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all ${isActive
-                    ? 'bg-white text-black shadow-md'
-                    : 'bg-white/[0.04] text-white/50 hover:bg-white/[0.08] hover:text-white'
-                    }`}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition-all ${
+                    isActive
+                      ? 'bg-zinc-900 text-white dark:bg-white dark:text-black shadow-sm'
+                      : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-white/[0.04] dark:text-white/50 dark:hover:bg-white/[0.08] dark:hover:text-white'
+                  }`}
                 >
                   {cat.label}
                 </button>
@@ -1833,65 +1829,85 @@ export const TemplateGallery: React.FC = () => {
             })}
           </div>
 
-          {/* 控件列表卡片流 */}
-          <div className="space-y-2.5 max-h-[440px] overflow-y-auto pr-1">
-            {filteredWidgets.map((widget) => {
-              const isJustAdded = justAddedId === widget.id;
-              return (
-                <div
-                  key={widget.id}
-                  onClick={() => handleAddWidget(widget)}
-                  className={`group p-3.5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20 ${isJustAdded
-                    ? 'border-emerald-500/50 bg-emerald-500/[0.06] ring-1 ring-emerald-500/30'
-                    : 'border-white/[0.07]'
-                    }`}
-                >
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-black text-white group-hover:text-red-400 transition-colors">
-                        {widget.name}
-                      </span>
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-white/[0.06] text-white/60">
-                        {widget.tag}
-                      </span>
+          {/* 控件按分类分组展示（每组双列紧凑卡片网格） */}
+          <div className="space-y-4 max-h-[520px] overflow-y-auto pr-0.5">
+            {(() => {
+              const categoriesToShow =
+                selectedCategory === 'all'
+                  ? WIDGET_CATEGORIES.filter((c) => c.id !== 'all')
+                  : WIDGET_CATEGORIES.filter((c) => c.id === selectedCategory);
+
+              return categoriesToShow.map((cat) => {
+                const items = STUDIO_WIDGETS.filter((w) => w.category === cat.id);
+                if (items.length === 0) return null;
+
+                return (
+                  <div key={cat.id} className="space-y-2">
+                    {selectedCategory === 'all' && (
+                      <div className="flex items-center justify-between px-0.5">
+                        <span className="text-[10px] font-bold text-zinc-500 dark:text-white/50 tracking-wide">
+                          {cat.label}
+                        </span>
+                        <span className="text-[10px] font-mono text-zinc-400 dark:text-white/30">
+                          {items.length}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {items.map((widget) => {
+                        const isJustAdded = justAddedId === widget.id;
+                        return (
+                          <div
+                            key={widget.id}
+                            title={widget.description}
+                            onClick={() => handleAddWidget(widget)}
+                            className={`group p-2 rounded-xl border transition-all cursor-pointer relative overflow-hidden flex flex-col gap-1.5 ${
+                              isJustAdded
+                                ? 'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-500/[0.08] ring-1 ring-emerald-500/30'
+                                : 'border-zinc-200 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.06] hover:border-zinc-300 dark:hover:border-white/20'
+                            }`}
+                          >
+                            {/* 微型实时预览框（自适应缩放防溢出） */}
+                            <div className="h-[68px] w-full rounded-lg bg-zinc-100 dark:bg-black/40 border border-zinc-200/80 dark:border-white/[0.05] overflow-hidden flex items-center justify-center">
+                              <div className="scale-[0.72] origin-center shrink-0 pointer-events-none">
+                                {widget.renderPreview(themeColors)}
+                              </div>
+                            </div>
+
+                            {/* 底部标题 + 快捷加号 */}
+                            <div className="flex items-center justify-between gap-1 px-0.5">
+                              <span className="text-[11px] font-bold text-zinc-800 dark:text-white/90 group-hover:text-red-500 dark:group-hover:text-red-400 transition-colors truncate">
+                                {widget.name}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleAddWidget(widget);
+                                }}
+                                aria-label={`添加 ${widget.name}`}
+                                className={`w-5 h-5 rounded-md shrink-0 transition-all flex items-center justify-center ${
+                                  isJustAdded
+                                    ? 'bg-emerald-500 text-white shadow-sm'
+                                    : 'bg-zinc-200/80 text-zinc-600 dark:bg-white/[0.08] dark:text-white/70 group-hover:bg-zinc-900 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-black'
+                                }`}
+                              >
+                                {isJustAdded ? (
+                                  <Check className="w-3 h-3" />
+                                ) : (
+                                  <Plus className="w-3 h-3" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleAddWidget(widget);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black shrink-0 transition-all flex items-center gap-1 ${isJustAdded
-                        ? 'bg-emerald-500 text-white shadow-md'
-                        : 'bg-white/[0.06] text-white/70 group-hover:bg-white group-hover:text-black'
-                        }`}
-                    >
-                      {isJustAdded ? (
-                        <>
-                          <Check className="w-3 h-3" />
-                          <span>已添加</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-3 h-3" />
-                          <span>添加</span>
-                        </>
-                      )}
-                    </button>
                   </div>
-
-                  {/* 微型实时预览框 */}
-                  <div className="p-3 rounded-xl bg-black/35 border border-white/[0.05] mb-2 min-h-[52px] flex items-center">
-                    {widget.renderPreview(themeColors)}
-                  </div>
-
-                  <p className="text-[10px] text-white/40 leading-relaxed">
-                    {widget.description}
-                  </p>
-                </div>
-              );
-            })}
+                );
+              });
+            })()}
           </div>
         </div>
       )}

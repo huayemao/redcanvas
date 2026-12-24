@@ -272,21 +272,33 @@ html:not(.dark) .rc-editor-chrome [class*="border-white/"]:not([data-canvas-scal
   border-color: rgba(0, 0, 0, 0.09) !important;
 }
 
-html:not(.dark) .rc-editor-chrome [class*="text-white"]:not([class*="bg-red-"]):not([class*="bg-black"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+html:not(.dark) .rc-editor-chrome [class*="text-white"]:not([class*="bg-red-"]):not([class*="bg-black"]):not([class*="bg-zinc-9"]):not([class*="bg-zinc-8"]):not([class*="bg-neutral-9"]):not([class*="bg-emerald-5"]):not([class*="bg-emerald-6"]):not([class*="dark:text-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
   color: #1d1d1f !important;
 }
 
-html:not(.dark) .rc-editor-chrome [class*="text-white/5"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
-html:not(.dark) .rc-editor-chrome [class*="text-white/4"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
-html:not(.dark) .rc-editor-chrome [class*="text-white/3"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
-html:not(.dark) .rc-editor-chrome [class*="text-white/2"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
-html:not(.dark) .rc-editor-chrome [class*="text-white/1"]:not([class*="bg-red-500 "]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
+html:not(.dark) .rc-editor-chrome [class*="text-white/5"]:not([class*="bg-red-500 "]):not([class*="dark:text-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/4"]:not([class*="bg-red-500 "]):not([class*="dark:text-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/3"]:not([class*="bg-red-500 "]):not([class*="dark:text-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/2"]:not([class*="bg-red-500 "]):not([class*="dark:text-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *),
+html:not(.dark) .rc-editor-chrome [class*="text-white/1"]:not([class*="bg-red-500 "]):not([class*="dark:text-"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
   color: #71717a !important;
 }
 
 /* 浅色模式下选中态的纯白按钮翻转为深墨底白字，保证高对比（排除已显式使用 dark: 的 shadcn 组件） */
 html:not(.dark) .rc-editor-chrome button.bg-white:not([class*="dark:"]):not([data-canvas-scaler] *):not([data-standalone-canvas] *) {
   background-color: #1d1d1f !important;
+  color: #ffffff !important;
+}
+
+/* 显式深底白字按钮（如 bg-zinc-900 text-white / bg-black text-white）在浅色模式下始终保持纯白文字 */
+html:not(.dark) .rc-editor-chrome button[class~="bg-zinc-900"],
+html:not(.dark) .rc-editor-chrome button[class~="bg-zinc-900"] *,
+html:not(.dark) .rc-editor-chrome button[class~="bg-zinc-800"],
+html:not(.dark) .rc-editor-chrome button[class~="bg-zinc-800"] *,
+html:not(.dark) .rc-editor-chrome button[class~="bg-black"],
+html:not(.dark) .rc-editor-chrome button[class~="bg-black"] *,
+html:not(.dark) .rc-editor-chrome button[class~="bg-emerald-500"],
+html:not(.dark) .rc-editor-chrome button[class~="bg-emerald-500"] * {
   color: #ffffff !important;
 }
 
