@@ -240,7 +240,7 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
       : cardAspect === '3:2'
       ? '3 / 2'
       : undefined;
-  const hasFixedAspect = Boolean(cardAspectCss);
+  const isShortCard = cardAspect === '1:1' || cardAspect === '4:3' || cardAspect === '3:2';
   const textScale = Math.max(0.6, Math.min(2.2, element.artCardTextScale ?? 1));
   const fs = (px: number) => `${Math.round(px * textScale * 10) / 10}px`;
 
@@ -309,28 +309,52 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         />
       )}
 
-      {/* 上部照片视口：固定卡片比例时自动弹性伸缩，避免挤压文字 */}
-      <div
-        className={`relative z-10 w-full overflow-hidden ${hasFixedAspect ? 'flex-1 min-h-0' : 'shrink-0'}`}
-        style={{
-          aspectRatio: hasFixedAspect ? undefined : aspectCss,
-          borderRadius: `${imgRadius}px`,
-          border: isFlat ? `1.5px solid ${textColor}` : undefined,
-        }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imgSrc}
-          crossOrigin={isRemoteUrl(imgSrc) ? 'anonymous' : undefined}
-          alt=""
-          className="w-full h-full block"
-          style={{ objectFit: element.objectFit || 'cover' }}
-          draggable={false}
-        />
-      </div>
+      {/* 上部照片视口：始终严格锁定主图 artCardImageAspect 比例，不受卡片宽高比影响 */}
+      {isShortCard ? (
+        <div className="relative z-10 w-full flex-1 min-h-0 flex items-center justify-center">
+          <div
+            className="relative h-full overflow-hidden"
+            style={{
+              aspectRatio: aspectCss,
+              maxWidth: '100%',
+              borderRadius: `${imgRadius}px`,
+              border: isFlat ? `1.5px solid ${textColor}` : undefined,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imgSrc}
+              crossOrigin={isRemoteUrl(imgSrc) ? 'anonymous' : undefined}
+              alt=""
+              className="w-full h-full block"
+              style={{ objectFit: element.objectFit || 'cover' }}
+              draggable={false}
+            />
+          </div>
+        </div>
+      ) : (
+        <div
+          className="relative z-10 w-full overflow-hidden shrink-0"
+          style={{
+            aspectRatio: aspectCss,
+            borderRadius: `${imgRadius}px`,
+            border: isFlat ? `1.5px solid ${textColor}` : undefined,
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imgSrc}
+            crossOrigin={isRemoteUrl(imgSrc) ? 'anonymous' : undefined}
+            alt=""
+            className="w-full h-full block"
+            style={{ objectFit: element.objectFit || 'cover' }}
+            draggable={false}
+          />
+        </div>
+      )}
 
       {/* 下部排版区：按 6 种艺术卡版式切换 */}
-      <div className={`relative z-10 pt-3 flex flex-col justify-between ${hasFixedAspect ? 'shrink-0' : 'flex-1'}`}>
+      <div className={`relative z-10 pt-3 flex flex-col justify-between ${isShortCard ? 'shrink-0' : 'flex-1'}`}>
         {/* 1. 三栏杂志卡 (magazine) */}
         {styleId === 'magazine' && (
           <div className="grid grid-cols-3 gap-2.5 pt-1 leading-relaxed" style={{ fontSize: fs(8) }}>
