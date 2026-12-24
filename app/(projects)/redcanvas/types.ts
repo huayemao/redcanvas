@@ -267,6 +267,8 @@ export interface PlogElement {
 
   // 7. 艺术收藏卡片控件专属 (Art Card)
   artCardStyle?: ArtCardStyleId;
+  artCardAspect?: 'auto' | '3:4' | '4:5' | '1:1' | '9:16' | '4:3' | '3:2'; // 卡片整体宽高比例
+  artCardTextScale?: number;           // 卡片内文字缩放倍率 (0.7-1.8，默认 1)
   artCardPadding?: number;             // 卡片内边距 px (8-32)
   artCardImageRadius?: number;         // 内嵌图片圆角 px (0-32)
   artCardImageAspect?: '4:5' | '1:1' | '3:4' | '4:3';

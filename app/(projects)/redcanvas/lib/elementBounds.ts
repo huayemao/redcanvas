@@ -158,9 +158,13 @@ export function estimateElementSizePct(
 
   if (element.type === 'artcard') {
     const widthPct = element.widthPct ?? 64;
+    const cardAspect =
+      element.artCardAspect && element.artCardAspect !== 'auto'
+        ? parseAspectRatioString(element.artCardAspect, 0.68)
+        : 0.68;
     return {
       widthPct,
-      heightPct: (widthPct * safeAspect) / 0.68,
+      heightPct: (widthPct * safeAspect) / cardAspect,
     };
   }
 

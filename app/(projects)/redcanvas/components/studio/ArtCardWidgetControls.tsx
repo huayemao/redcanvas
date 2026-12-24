@@ -311,6 +311,80 @@ export const ArtCardWidgetControls: React.FC<ArtCardWidgetControlsProps> = ({
         </div>
       </CollapsibleSection>
 
+      {/* 2.5 卡片宽高比例与文字大小 */}
+      <div className="space-y-3 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+              卡片宽高比例
+            </span>
+            <span className="text-[10px] font-mono text-zinc-500 dark:text-white/45">
+              {(element.artCardAspect || 'auto') === 'auto' ? '自适应' : element.artCardAspect}
+            </span>
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {(
+              [
+                { id: 'auto', label: '自动' },
+                { id: '3:4', label: '3:4' },
+                { id: '4:5', label: '4:5' },
+                { id: '1:1', label: '1:1' },
+                { id: '9:16', label: '9:16' },
+                { id: '4:3', label: '4:3' },
+                { id: '3:2', label: '3:2' },
+              ] as const
+            ).map((opt) => {
+              const active = (element.artCardAspect || 'auto') === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChange({ artCardAspect: opt.id })}
+                  className={`py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all ${
+                    active
+                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                      : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900 dark:bg-white/[0.04] dark:text-white/50 dark:hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+              文字大小
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono text-zinc-500 dark:text-white/50">
+                {Math.round((element.artCardTextScale ?? 1) * 100)}%
+              </span>
+              {(element.artCardTextScale ?? 1) !== 1 && (
+                <button
+                  type="button"
+                  onClick={() => onChange({ artCardTextScale: 1 })}
+                  className="text-[10px] text-red-500 hover:underline"
+                >
+                  重置
+                </button>
+              )}
+            </div>
+          </div>
+          <input
+            type="range"
+            min={0.7}
+            max={1.8}
+            step={0.05}
+            value={element.artCardTextScale ?? 1}
+            onChange={(e) => onChange({ artCardTextScale: Number(e.target.value) })}
+            className="w-full accent-red-500"
+          />
+        </div>
+      </div>
+
       {/* 3. 图片智能提色 + 卡纸配色 & 尺寸细节 */}
       <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
         {/* 智能提取图片主色 */}

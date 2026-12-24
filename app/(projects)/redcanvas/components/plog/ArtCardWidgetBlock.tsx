@@ -225,6 +225,24 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
       : imgAspect === '4:3'
       ? '4 / 3'
       : '1 / 1';
+  const cardAspect = element.artCardAspect || 'auto';
+  const cardAspectCss =
+    cardAspect === '3:4'
+      ? '3 / 4'
+      : cardAspect === '4:5'
+      ? '4 / 5'
+      : cardAspect === '1:1'
+      ? '1 / 1'
+      : cardAspect === '9:16'
+      ? '9 / 16'
+      : cardAspect === '4:3'
+      ? '4 / 3'
+      : cardAspect === '3:2'
+      ? '3 / 2'
+      : undefined;
+  const hasFixedAspect = Boolean(cardAspectCss);
+  const textScale = Math.max(0.6, Math.min(2.2, element.artCardTextScale ?? 1));
+  const fs = (px: number) => `${Math.round(px * textScale * 10) / 10}px`;
 
   const title = element.artCardTitle ?? preset.artCardTitle;
   const body = element.artCardBody ?? preset.artCardBody;
@@ -272,6 +290,7 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         borderRadius: `${outerRadius}px`,
         border: borderWidth > 0 ? `${borderWidth}px solid ${borderColor}` : undefined,
         boxShadow: shadow,
+        aspectRatio: cardAspectCss,
         ...textInlines,
       }}
     >
@@ -290,11 +309,11 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         />
       )}
 
-      {/* 上部照片视口 */}
+      {/* 上部照片视口：固定卡片比例时自动弹性伸缩，避免挤压文字 */}
       <div
-        className="relative z-10 w-full overflow-hidden shrink-0"
+        className={`relative z-10 w-full overflow-hidden ${hasFixedAspect ? 'flex-1 min-h-0' : 'shrink-0'}`}
         style={{
-          aspectRatio: aspectCss,
+          aspectRatio: hasFixedAspect ? undefined : aspectCss,
           borderRadius: `${imgRadius}px`,
           border: isFlat ? `1.5px solid ${textColor}` : undefined,
         }}
@@ -311,12 +330,12 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
       </div>
 
       {/* 下部排版区：按 6 种艺术卡版式切换 */}
-      <div className="relative z-10 pt-3 flex-1 flex flex-col justify-between">
+      <div className={`relative z-10 pt-3 flex flex-col justify-between ${hasFixedAspect ? 'shrink-0' : 'flex-1'}`}>
         {/* 1. 三栏杂志卡 (magazine) */}
         {styleId === 'magazine' && (
-          <div className="grid grid-cols-3 gap-2.5 pt-1 text-[8px] leading-relaxed">
+          <div className="grid grid-cols-3 gap-2.5 pt-1 leading-relaxed" style={{ fontSize: fs(8) }}>
             <div className="space-y-1 opacity-80">
-              <div className="font-serif font-bold text-[10px] mb-1">{footerLeft || 'Benefits:'}</div>
+              <div className="font-serif font-bold mb-1" style={{ fontSize: fs(10) }}>{footerLeft || 'Benefits:'}</div>
               <CardMarkdownText content={meta} accentColor={accentColor} textColor={textColor} isFlat={isFlat} />
             </div>
             <div className="text-center space-y-1.5">
@@ -325,7 +344,8 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
                 accentColor={accentColor}
                 textColor={textColor}
                 isFlat={isFlat}
-                className="font-serif font-bold text-[11px]"
+                className="font-serif font-bold"
+                style={{ fontSize: fs(11) }}
               />
               {tags.slice(0, 4).map((t, i) => (
                 <div key={i} className="opacity-75 leading-tight">
@@ -347,15 +367,17 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
               accentColor={accentColor}
               textColor={textColor}
               isFlat={isFlat}
-              className="font-serif font-black text-[22px] leading-[1.02] tracking-tight"
+              className="font-serif font-black leading-[1.02] tracking-tight"
+              style={{ fontSize: fs(22) }}
             />
             {tags.length > 0 && (
               <div className="grid grid-cols-3 gap-1.5 pt-1">
                 {tags.slice(0, 9).map((t, i) => (
                   <span
                     key={i}
-                    className="px-1.5 py-0.5 rounded-full text-[7.5px] text-center truncate tracking-wide"
+                    className="px-1.5 py-0.5 rounded-full text-center truncate tracking-wide"
                     style={{
+                      fontSize: fs(7.5),
                       border: `1px solid ${subtleLine}`,
                       color: textColor,
                     }}
@@ -382,17 +404,19 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
               accentColor={accentColor}
               textColor={textColor}
               isFlat={isFlat}
-              className="text-[10px] font-black tracking-wide"
+              className="font-black tracking-wide"
+              style={{ fontSize: fs(10) }}
             />
             <CardMarkdownText
               content={body}
               accentColor={accentColor}
               textColor={textColor}
               isFlat={isFlat}
-              className="text-[8.5px] leading-relaxed opacity-85"
+              className="leading-relaxed opacity-85"
+              style={{ fontSize: fs(8.5) }}
             />
             {meta && (
-              <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[7.5px] opacity-65">
+              <div className="flex items-center gap-1.5 flex-wrap pt-1 opacity-65" style={{ fontSize: fs(7.5) }}>
                 {meta
                   .split(/\s*[·|]\s*/)
                   .map((s) => s.trim())
@@ -417,7 +441,7 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
             className="mt-1 p-2.5 flex items-stretch justify-between gap-2"
             style={{ border: `1px solid ${subtleLine}` }}
           >
-            <div className="flex flex-col justify-between text-[7.5px] opacity-70 pr-2" style={{ borderRight: `1px solid ${subtleLine}` }}>
+            <div className="flex flex-col justify-between opacity-70 pr-2" style={{ fontSize: fs(7.5), borderRight: `1px solid ${subtleLine}` }}>
               <span className="font-serif tracking-widest" style={{ writingMode: 'vertical-rl' }}>
                 {meta}
               </span>
@@ -426,8 +450,12 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
               </span>
             </div>
             <div
-              className="flex-1 flex items-center justify-center py-1 font-serif text-[11px] leading-[1.9] tracking-[0.2em]"
-              style={{ writingMode: 'vertical-rl', maxHeight: '132px' }}
+              className="flex-1 flex items-center justify-center py-1 font-serif leading-[1.9] tracking-[0.2em]"
+              style={{
+                fontSize: fs(11),
+                writingMode: 'vertical-rl',
+                maxHeight: `${Math.round(132 * Math.max(1, textScale))}px`,
+              }}
             >
               <CardMarkdownText content={body} accentColor={accentColor} textColor={textColor} isFlat={isFlat} />
             </div>
@@ -442,16 +470,18 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
               accentColor={accentColor}
               textColor={textColor}
               isFlat={isFlat}
-              className="text-[7.5px] leading-snug opacity-80 font-mono"
+              className="leading-snug opacity-80 font-mono"
+              style={{ fontSize: fs(7.5) }}
             />
             <div className="text-right flex flex-col items-end justify-end">
-              {meta && <span className="text-[6.5px] opacity-65 mb-0.5">{meta}</span>}
+              {meta && <span className="opacity-65 mb-0.5" style={{ fontSize: fs(6.5) }}>{meta}</span>}
               <CardMarkdownText
                 content={title}
                 accentColor={accentColor}
                 textColor={textColor}
                 isFlat={isFlat}
-                className="font-serif font-black text-[18px] leading-[0.98] tracking-tight"
+                className="font-serif font-black leading-[0.98] tracking-tight"
+                style={{ fontSize: fs(18) }}
               />
             </div>
           </div>
@@ -460,7 +490,7 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
         {/* 6. 古典画册卡 (classic) */}
         {styleId === 'classic' && (
           <div className="space-y-2.5 pt-0.5">
-            <div className="flex items-center justify-between text-[7.5px] tracking-widest opacity-70 uppercase">
+            <div className="flex items-center justify-between tracking-widest opacity-70 uppercase" style={{ fontSize: fs(7.5) }}>
               <span>{footerLeft || 'The'}</span>
               <span>{footerCenter || 'sacred'}</span>
               <span>{footerRight || 'rational'}</span>
@@ -471,11 +501,12 @@ export const ArtCardWidgetBlock: React.FC<ArtCardWidgetBlockProps> = ({
                 accentColor={accentColor}
                 textColor={textColor}
                 isFlat={isFlat}
-                className="text-[9.5px] leading-relaxed font-serif text-center opacity-90"
+                className="leading-relaxed font-serif text-center opacity-90"
+                style={{ fontSize: fs(9.5) }}
               />
             </div>
             {meta && (
-              <div className="text-center text-[7.5px] tracking-[0.2em] opacity-70">
+              <div className="text-center tracking-[0.2em] opacity-70" style={{ fontSize: fs(7.5) }}>
                 {meta}
               </div>
             )}
